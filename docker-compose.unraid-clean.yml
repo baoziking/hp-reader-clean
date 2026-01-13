@@ -1,0 +1,115 @@
+# HP Reader Clean - Harry Potter English Learning Platform
+# Unraid 测试环境 (基于 DeepSeek 分支，重构 AI Prompt)
+#
+# 📝 使用方法：
+# 1. 在 Unraid 创建目录 /mnt/user/appdata/hp-reader-clean/
+# 2. 把 backend/ 和 frontend/ 目录放进去
+# 3. 创建 .env 文件填入 ElevenLabs API Key 和 DeepSeek API Key
+# 4. 运行: docker-compose -f docker-compose.unraid-clean.yml up -d
+#
+# 目录结构：
+# /mnt/user/appdata/hp-reader-clean/
+# ├── backend/
+# │   └── app/
+# ├── frontend/
+# │   └── src/
+# ├── data/           (自动创建)
+# │   ├── postgres/
+# │   └── audio/
+# ├── backups/        (本地备份)
+# ├── .env            (API Key 配置)
+# └── docker-compose.unraid-clean.yml
+#
+# 📱 访问地址：
+# - 阅读界面: http://192.168.99.36:8000/
+# - 管理后台: http://192.168.99.36:8000/admin
+# - 原文管理: http://192.168.99.36:8000/admin/originals
+# - 分句功能: http://192.168.99.36:8000/admin/segment
+# - 分析检查: http://192.168.99.36:8000/admin/checker
+
+services:
+  # ============================================================
+  # PostgreSQL 数据库
+  # ============================================================
+  db:
+    image: postgres:15-alpine
+    container_name: hp-reader-db-clean
+
+    networks:
+      br0:
+        ipv4_address: 192.168.99.37
+
+    environment:
+      - TZ=Asia/Shanghai
+      - POSTGRES_USER=hpreader
+      - POSTGRES_PASSWORD=hpreader123
+      - POSTGRES_DB=hpreader
+
+    volumes:
+      - /mnt/user/appdata/hp-reader-clean/data/postgres:/var/lib/postgresql/data
+
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hpreader"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ============================================================
+  # FastAPI 后端 + 静态文件服务
+  # ============================================================
+  hp-reader:
+    image: python:3.11-slim
+    container_name: hp-reader-server-clean
+
+    networks:
+      br0:
+        ipv4_address: 192.168.99.36
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    volumes:
+      # 后端程序（只读）
+      - /mnt/user/appdata/hp-reader-clean/backend/app:/app/app:ro
+      # 前端文件（只读）
+      - /mnt/user/appdata/hp-reader-clean/frontend/src:/app/static:ro
+      # 数据目录（可读写）- 包含音频、封面、配置、上传文件等
+      - /mnt/user/appdata/hp-reader-clean/data:/app/data
+      # 环境变量文件
+      - /mnt/user/appdata/hp-reader-clean/.env:/app/.env:ro
+
+    working_dir: /app
+
+    command: >
+      sh -c "apt-get update && apt-get install -y libpq-dev gcc ffmpeg libjpeg-dev zlib1g-dev
+      && pip install --no-cache-dir
+      fastapi==0.109.0
+      uvicorn[standard]==0.27.0
+      sqlalchemy==2.0.25
+      psycopg2-binary==2.9.9
+      python-dotenv==1.0.0
+      httpx==0.26.0
+      pydantic==2.5.3
+      pydantic-settings==2.1.0
+      python-multipart==0.0.6
+      aiofiles==23.2.1
+      Pillow==10.2.0
+      && mkdir -p /app/data/audio /app/data/covers/book /app/data/covers/chapter /app/data/covers/series
+      && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+    restart: unless-stopped
+
+    environment:
+      - TZ=Asia/Shanghai
+      - DATABASE_URL=postgresql://hpreader:hpreader123@192.168.99.37:5432/hpreader
+      - PYTHONUNBUFFERED=1
+
+# ============================================================
+# 网络声明 - Unraid br0 网络
+# ============================================================
+networks:
+  br0:
+    external: true

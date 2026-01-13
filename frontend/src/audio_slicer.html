@@ -1,0 +1,2277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HP Reader - 有声书切割</title>
+    <style>
+        :root {
+            --bg-primary: #0f0f1a;
+            --bg-secondary: #1a1a2e;
+            --bg-tertiary: #252540;
+            --text-primary: #e8e6e3;
+            --text-secondary: #a0a0a0;
+            --accent: #6366f1;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* 统一导航栏 */
+        .navbar {
+            background: var(--bg-secondary);
+            padding: 0 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 56px;
+            border-bottom: 1px solid var(--bg-tertiary);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .navbar-inner {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .navbar-brand {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: var(--text-primary);
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        .navbar-brand:hover { color: var(--accent); }
+        .nav-link {
+            padding: 8px 14px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .nav-link:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .nav-link.active { background: var(--accent); color: white; }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+        .page-header {
+            margin-bottom: 24px;
+        }
+        .page-header h1 {
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .card {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+        
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--bg-tertiary);
+        }
+        
+        .card-title {
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .status-badge {
+            font-size: 0.75em;
+            padding: 4px 10px;
+            border-radius: 20px;
+            background: var(--bg-tertiary);
+        }
+        .status-badge.success { background: rgba(34, 197, 94, 0.2); color: var(--success); }
+        .status-badge.warning { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+        .status-badge.error { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+        
+        .form-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .form-group {
+            flex: 1;
+            min-width: 150px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--text-secondary);
+            font-size: 0.85em;
+        }
+        
+        .form-select, .form-input {
+            width: 100%;
+            padding: 10px 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid transparent;
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-size: 0.95em;
+        }
+        .form-select:focus, .form-input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.2s;
+        }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-primary:hover:not(:disabled) { background: #5558e3; }
+        
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover:not(:disabled) { background: #1ea550; }
+        
+        .btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); }
+        .btn-secondary:hover:not(:disabled) { background: #2d2d50; }
+        
+        .btn-danger { background: var(--danger); color: white; }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        /* 上传区域 */
+        .upload-zone {
+            border: 2px dashed var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .upload-zone:hover { border-color: var(--accent); background: rgba(99, 102, 241, 0.05); }
+        .upload-zone.dragover { border-color: var(--success); background: rgba(34, 197, 94, 0.1); }
+        
+        .upload-icon { font-size: 2em; margin-bottom: 10px; }
+        .upload-text { color: var(--text-secondary); }
+        .upload-hint { font-size: 0.8em; color: var(--text-secondary); margin-top: 10px; }
+        
+        input[type="file"] { display: none; }
+        
+        /* 文件列表 */
+        .file-list {
+            margin-top: 15px;
+        }
+        
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 15px;
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+        
+        .file-info { flex: 1; }
+        .file-name { font-weight: 500; }
+        .file-size { font-size: 0.8em; color: var(--text-secondary); }
+        
+        /* 进度 */
+        .progress-container {
+            margin: 20px 0;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            transition: width 0.3s;
+        }
+
+        .progress-text {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 0.85em;
+            color: var(--text-secondary);
+        }
+
+        /* 多引擎进度 */
+        .engine-progress-panel {
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .engine-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .engine-title {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .engine-status {
+            font-size: 0.8em;
+            padding: 3px 8px;
+            border-radius: 10px;
+        }
+        .engine-status.pending { background: var(--bg-secondary); color: var(--text-secondary); }
+        .engine-status.running { background: rgba(99, 102, 241, 0.2); color: var(--accent); }
+        .engine-status.completed { background: rgba(34, 197, 94, 0.2); color: var(--success); }
+        .engine-status.failed { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+        .engine-status.cancelled { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+
+        .engine-log {
+            background: var(--bg-primary);
+            border-radius: 4px;
+            padding: 10px;
+            max-height: 120px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.8em;
+            margin-top: 10px;
+        }
+
+        .btn-cancel-engine {
+            padding: 4px 10px;
+            font-size: 0.75em;
+            background: var(--danger);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .btn-cancel-engine:hover { background: #dc2626; }
+        .btn-cancel-engine:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* 对比试听 */
+        .compare-panel {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .compare-sentence {
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .compare-sentence-text {
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+
+        .compare-audio-row {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .compare-audio-item {
+            flex: 1;
+            min-width: 200px;
+            background: var(--bg-secondary);
+            border-radius: 6px;
+            padding: 12px;
+        }
+
+        .compare-audio-label {
+            font-size: 0.85em;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .compare-audio-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-play-compare {
+            padding: 8px 16px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+        .btn-play-compare:hover { background: #5558e3; }
+        .btn-play-compare:disabled { opacity: 0.5; }
+        .btn-play-compare.playing { background: var(--warning); }
+
+        .compare-time {
+            font-size: 0.8em;
+            color: var(--text-secondary);
+        }
+
+        .compare-confidence {
+            font-size: 0.8em;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        .compare-confidence.high { background: rgba(34, 197, 94, 0.2); color: var(--success); }
+        .compare-confidence.medium { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+        .compare-confidence.low { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+
+        .compare-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid var(--bg-tertiary);
+        }
+
+        .compare-nav-btn {
+            padding: 8px 20px;
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .compare-nav-btn:hover { background: #3d3d60; }
+        .compare-nav-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        /* 日志 */
+        .log-container {
+            background: var(--bg-primary);
+            border-radius: 6px;
+            padding: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.85em;
+            margin-top: 15px;
+        }
+        
+        .log-line {
+            padding: 3px 0;
+            color: var(--text-secondary);
+        }
+        .log-line.info { color: var(--accent); }
+        .log-line.success { color: var(--success); }
+        .log-line.error { color: var(--danger); }
+        
+        /* 结果表格 */
+        .result-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 0.9em;
+        }
+        
+        .result-table th, .result-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid var(--bg-tertiary);
+        }
+        
+        .result-table th {
+            background: var(--bg-tertiary);
+            font-weight: 500;
+        }
+        
+        .result-table tr:hover { background: rgba(99, 102, 241, 0.05); }
+        
+        .confidence-bar {
+            width: 60px;
+            height: 6px;
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+            overflow: hidden;
+            display: inline-block;
+        }
+        
+        .confidence-fill {
+            height: 100%;
+            border-radius: 3px;
+        }
+        .confidence-fill.high { background: var(--success); }
+        .confidence-fill.medium { background: var(--warning); }
+        .confidence-fill.low { background: var(--danger); }
+        
+        .text-truncate {
+            max-width: 250px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .audio-icon { cursor: pointer; }
+        .audio-icon:hover { opacity: 0.8; }
+        
+        /* Steps */
+        .steps {
+            display: flex;
+            margin-bottom: 30px;
+        }
+        
+        .step {
+            flex: 1;
+            text-align: center;
+            padding: 15px;
+            position: relative;
+        }
+        
+        .step::after {
+            content: '';
+            position: absolute;
+            top: 25px;
+            right: -50%;
+            width: 100%;
+            height: 2px;
+            background: var(--bg-tertiary);
+            z-index: 0;
+        }
+        
+        .step:last-child::after { display: none; }
+        
+        .step-num {
+            width: 30px;
+            height: 30px;
+            line-height: 30px;
+            border-radius: 50%;
+            background: var(--bg-tertiary);
+            margin: 0 auto 10px;
+            font-weight: bold;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .step.active .step-num { background: var(--accent); }
+        .step.done .step-num { background: var(--success); }
+        
+        .step-title { font-size: 0.9em; }
+        
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            color: var(--text-primary);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        
+        .hint {
+            background: rgba(99, 102, 241, 0.1);
+            border-left: 3px solid var(--accent);
+            padding: 12px 15px;
+            margin: 15px 0;
+            font-size: 0.9em;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        .test-result {
+            margin-top: 15px;
+            padding: 12px 15px;
+            border-radius: 6px;
+            background: var(--bg-tertiary);
+            display: none;
+        }
+        .test-result.show { display: block; }
+        .test-result.success { background: rgba(34, 197, 94, 0.15); border: 1px solid var(--success); }
+        .test-result.error { background: rgba(239, 68, 68, 0.15); border: 1px solid var(--danger); }
+
+        /* 匹配表格 */
+        .match-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+        }
+
+        .match-table th, .match-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid var(--bg-tertiary);
+        }
+
+        .match-table th {
+            background: var(--bg-tertiary);
+            font-weight: 500;
+        }
+
+        .match-table tr:hover { background: rgba(99, 102, 241, 0.05); }
+
+        .match-status {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.8em;
+        }
+        .match-status.associated { background: rgba(34, 197, 94, 0.2); color: var(--success); }
+        .match-status.pending { background: rgba(99, 102, 241, 0.2); color: var(--accent); }
+        .match-status.unmatched { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+
+        .match-checkbox {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .match-select {
+            padding: 5px 8px;
+            background: var(--bg-tertiary);
+            border: 1px solid transparent;
+            border-radius: 4px;
+            color: var(--text-primary);
+            font-size: 0.85em;
+            min-width: 200px;
+        }
+        .match-select:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .match-summary {
+            display: flex;
+            gap: 20px;
+            padding: 15px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .match-stat {
+            text-align: center;
+        }
+        .match-stat-num {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+        .match-stat-label {
+            font-size: 0.8em;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <!-- 统一导航栏 -->
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="/" class="navbar-brand">⚡ HP Reader</a>
+            <a href="/" class="nav-link">📖 学习</a>
+            <a href="/?page=originals" class="nav-link">📄 原文</a>
+            <a href="/admin/segment" class="nav-link">✂️ 分句</a>
+            <a href="/admin/checker" class="nav-link">📥 导入</a>
+            <a href="/admin/audio-slicer" class="nav-link active">🎵 切割</a>
+            <a href="/admin/audio-review" class="nav-link">🎧 审核</a>
+            <a href="/admin/settings" class="nav-link">⚙️ 设置</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>🎵 有声书切割</h1>
+        </div>
+        
+        <!-- 步骤指示 -->
+        <div class="steps">
+            <div class="step active" id="step1">
+                <div class="step-num">1</div>
+                <div class="step-title">上传音频</div>
+            </div>
+            <div class="step" id="step2">
+                <div class="step-num">2</div>
+                <div class="step-title">选择章节</div>
+            </div>
+            <div class="step" id="step3">
+                <div class="step-num">3</div>
+                <div class="step-title">转录对齐</div>
+            </div>
+            <div class="step" id="step4">
+                <div class="step-num">4</div>
+                <div class="step-title">完成</div>
+            </div>
+        </div>
+        
+        <!-- 依赖检查 -->
+        <div class="card" id="depsCard">
+            <div class="card-header">
+                <div class="card-title">🔧 环境检查</div>
+                <span class="status-badge" id="depsStatus">检查中...</span>
+            </div>
+            <div id="depsContent">正在检查依赖...</div>
+        </div>
+        
+        <!-- 转录服务配置 -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">🎙️ 转录服务配置</div>
+            </div>
+
+            <div class="hint" style="margin-bottom:15px;">
+                💡 支持两种转录服务：<strong>Deepgram (云端)</strong> 速度快、准确率高；<strong>本地 Whisper</strong> 免费、离线可用。可同时配置，切割时选择使用哪个。
+            </div>
+
+            <!-- Deepgram 配置 -->
+            <div style="margin-bottom:20px;padding:15px;background:var(--bg-tertiary);border-radius:8px;">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+                    <span style="font-weight:600;">☁️ Deepgram Nova-3</span>
+                    <span class="status-badge" id="deepgramStatus">未配置</span>
+                    <span style="font-size:0.8em;color:var(--text-secondary);">推荐 - 速度快、$200免费额度</span>
+                </div>
+                <div class="form-row" style="margin-bottom:0;">
+                    <div class="form-group" style="flex:2;">
+                        <input type="password" class="form-input" id="deepgramApiKey" placeholder="Deepgram API Key">
+                    </div>
+                    <div class="form-group" style="flex:0 0 auto;display:flex;gap:10px;">
+                        <button class="btn btn-primary" onclick="saveDeepgramConfig()">保存</button>
+                        <button class="btn btn-secondary" onclick="testDeepgramConnection()">测试</button>
+                    </div>
+                </div>
+                <div class="test-result" id="deepgramTestResult"></div>
+            </div>
+
+            <!-- 本地 Whisper 配置 -->
+            <div style="padding:15px;background:var(--bg-tertiary);border-radius:8px;">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+                    <span style="font-weight:600;">🖥️ 本地 MLX Whisper</span>
+                    <span class="status-badge" id="localWhisperStatus">未配置</span>
+                    <span style="font-size:0.8em;color:var(--text-secondary);">Mac 专用 - 免费、离线</span>
+                </div>
+                <div class="form-row" style="margin-bottom:0;">
+                    <div class="form-group" style="flex:2;">
+                        <input type="text" class="form-input" id="localWhisperUrl" placeholder="http://192.168.x.x:8001">
+                    </div>
+                    <div class="form-group" style="flex:0 0 auto;display:flex;gap:10px;">
+                        <button class="btn btn-primary" onclick="saveLocalWhisperConfig()">保存</button>
+                        <button class="btn btn-secondary" onclick="testLocalWhisperConnection()">测试</button>
+                    </div>
+                </div>
+                <div class="test-result" id="localWhisperTestResult"></div>
+            </div>
+        </div>
+        
+        <!-- 上传音频 -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">📤 上传有声书音频</div>
+                <button class="btn btn-primary" onclick="autoMatchAudio()" id="btnAutoMatch">🔄 自动匹配章节</button>
+            </div>
+            
+            <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+                <div class="upload-icon">📁</div>
+                <div class="upload-text">点击或拖拽文件到此处（支持多选）</div>
+                <div class="upload-hint">支持 MP3, M4A, WAV, FLAC, OGG 格式，可一次上传多个章节</div>
+            </div>
+            <input type="file" id="fileInput" accept=".mp3,.m4a,.wav,.flac,.ogg" multiple>
+            
+            <div class="file-list" id="fileList"></div>
+        </div>
+
+        <!-- 批量匹配 -->
+        <div class="card" id="matchCard" style="display:none;">
+            <div class="card-header">
+                <div class="card-title">🔗 批量音频匹配</div>
+                <div class="btn-group">
+                    <button class="btn btn-secondary" onclick="hideMatchCard()">✕ 关闭</button>
+                </div>
+            </div>
+
+            <div class="match-summary" id="matchSummary"></div>
+
+            <div style="max-height:400px;overflow-y:auto;">
+                <table class="match-table">
+                    <thead>
+                        <tr>
+                            <th style="width:40px;"><input type="checkbox" class="match-checkbox" id="selectAllMatch" onchange="toggleSelectAll()"></th>
+                            <th>音频文件</th>
+                            <th>匹配章节</th>
+                            <th>状态</th>
+                        </tr>
+                    </thead>
+                    <tbody id="matchBody"></tbody>
+                </table>
+            </div>
+
+            <div style="margin-top:15px;display:flex;justify-content:space-between;align-items:center;">
+                <div id="unmatchedChaptersHint" style="font-size:0.85em;color:var(--text-secondary);"></div>
+                <button class="btn btn-success" onclick="confirmBatchAssociate()" id="btnConfirmMatch">✅ 确认选中的匹配</button>
+            </div>
+        </div>
+
+        <!-- 选择章节 -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">📖 选择章节</div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">书籍</label>
+                    <select class="form-select" id="bookSelect" onchange="loadChapters()">
+                        <option value="">选择书籍...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">章节</label>
+                    <select class="form-select" id="chapterSelect">
+                        <option value="">选择章节...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">音频文件</label>
+                    <select class="form-select" id="audioSelect">
+                        <option value="">选择已上传的音频...</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">转录服务</label>
+                    <select class="form-select" id="transcribeSourceSelect">
+                        <option value="auto">自动选择 (优先 Deepgram)</option>
+                        <option value="deepgram">仅 Deepgram (云端)</option>
+                        <option value="local">仅本地 Whisper</option>
+                        <option value="both">两者都执行 (可比较效果)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Whisper 模型 <span style="font-size:0.8em;color:var(--text-secondary);">(仅本地)</span></label>
+                    <select class="form-select" id="modelSelect">
+                        <option value="tiny">Tiny (最快)</option>
+                        <option value="base">Base (快速)</option>
+                        <option value="small">Small (平衡)</option>
+                        <option value="medium" selected>Medium (推荐)</option>
+                        <option value="large">Large (最准确)</option>
+                        <option value="turbo">Turbo (Large v3 加速版)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="hint">
+                💡 <strong>Deepgram:</strong> 23分钟音频约几秒完成，$200免费额度够用很久<br>
+                💡 <strong>本地 Whisper:</strong> 首次转录较慢，结果会缓存，Mac M1/M4 用 medium 模型约 2-5 分钟
+            </div>
+            
+            <div class="btn-group">
+                <button class="btn btn-secondary" onclick="associateAudio()" id="btnAssociate">🔗 关联到章节</button>
+                <button class="btn btn-primary" onclick="startTask()" id="btnStart">🚀 开始切割</button>
+            </div>
+            <div id="associationStatus" style="margin-top:10px;font-size:0.85em;color:var(--text-secondary);"></div>
+        </div>
+        
+        <!-- 进度 -->
+        <div class="card" id="progressCard" style="display:none;">
+            <div class="card-header">
+                <div class="card-title">⏳ 处理进度</div>
+                <div class="btn-group">
+                    <button class="btn btn-danger" onclick="cancelAllEngines()" id="btnCancelAll">🛑 取消全部</button>
+                    <span class="status-badge" id="taskStatus">处理中</span>
+                </div>
+            </div>
+
+            <!-- 整体进度 -->
+            <div class="progress-container">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+                </div>
+                <div class="progress-text">
+                    <span id="progressStage">准备中...</span>
+                    <span id="progressPercent">0%</span>
+                </div>
+            </div>
+
+            <!-- 各引擎独立进度 -->
+            <div id="enginesProgress"></div>
+
+            <!-- 对比试听面板（引擎完成后显示） -->
+            <div id="comparePanel" class="compare-panel" style="display:none;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;">
+                    <h3 style="margin:0;">🎧 对比试听</h3>
+                    <div style="font-size:0.9em;color:var(--text-secondary);">
+                        <span id="compareIndex">1</span> / <span id="compareTotal">0</span>
+                    </div>
+                </div>
+
+                <div id="compareSentence" class="compare-sentence"></div>
+
+                <div class="compare-nav">
+                    <button class="compare-nav-btn" onclick="prevCompareSentence()" id="btnComparePrev">⬅️ 上一句</button>
+                    <div style="display:flex;gap:10px;">
+                        <input type="number" id="compareJumpTo" min="1" style="width:60px;padding:6px;background:var(--bg-tertiary);border:none;border-radius:4px;color:var(--text-primary);text-align:center;" placeholder="#">
+                        <button class="btn btn-secondary" onclick="jumpToCompareSentence()" style="padding:6px 12px;">跳转</button>
+                    </div>
+                    <button class="compare-nav-btn" onclick="nextCompareSentence()" id="btnCompareNext">下一句 ➡️</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 结果 -->
+        <div class="card" id="resultCard" style="display:none;">
+            <div class="card-header">
+                <div class="card-title">✅ 切割结果</div>
+                <div class="btn-group" style="display:flex;align-items:center;gap:12px;">
+                    <label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;" title="勾选后会覆盖已审核句子的音频（旧文件会备份）">
+                        <input type="checkbox" id="forceReplace"> 强制替换已审核
+                    </label>
+                    <button class="btn btn-success" onclick="applyResult()" id="btnApply">💾 应用到数据库</button>
+                </div>
+            </div>
+            
+            <div id="resultSummary"></div>
+            
+            <div style="max-height:400px;overflow-y:auto;">
+                <table class="result-table" id="resultTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>原文</th>
+                            <th>匹配文本</th>
+                            <th>时间</th>
+                            <th>置信度</th>
+                            <th>音频</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="toast" id="toast"></div>
+    
+    <script>
+        const API_BASE = '/api';
+        let currentTaskId = null;
+        let pollInterval = null;
+        let matchData = null;  // 缓存匹配数据
+        let allChapters = [];  // 所有章节列表
+
+        // 多引擎相关
+        let taskEngines = {};  // 缓存引擎状态
+        let compareData = { alignments: [], currentIndex: 0, audioFilesBySource: {} };  // 对比试听数据
+        let currentAudio = null;  // 当前播放的音频
+
+        // 引擎显示名称
+        const ENGINE_NAMES = {
+            'local': '🖥️ 本地 Whisper',
+            'deepgram': '☁️ Deepgram'
+        };
+
+        const ENGINE_COLORS = {
+            'local': '#6366f1',
+            'deepgram': '#22c55e'
+        };
+        
+        // ========== 初始化 ==========
+        async function init() {
+            await loadTranscribeConfig();
+            await checkDependencies();
+            await loadBooks();
+            await loadUploads();
+            setupDragDrop();
+        }
+
+        async function checkDependencies() {
+            try {
+                const resp = await fetch(`${API_BASE}/audio-slicer/check-dependencies`);
+                const data = await resp.json();
+
+                const statusEl = document.getElementById('depsStatus');
+                const contentEl = document.getElementById('depsContent');
+
+                if (data.ready) {
+                    statusEl.textContent = '✓ 就绪';
+                    statusEl.className = 'status-badge success';
+
+                    let html = '<div>✅ FFmpeg: 已安装</div>';
+                    if (data.deepgram_configured) {
+                        html += '<div>✅ Deepgram: 已配置</div>';
+                    }
+                    if (data.local_whisper_configured) {
+                        html += `<div>✅ 本地 Whisper: ${data.local_whisper_url}</div>`;
+                    }
+                    contentEl.innerHTML = html;
+                } else {
+                    statusEl.textContent = '需要配置';
+                    statusEl.className = 'status-badge error';
+
+                    let html = '';
+                    if (!data.dependencies.ffmpeg) {
+                        html += '<div>❌ FFmpeg: 未安装</div>';
+                    } else {
+                        html += '<div>✅ FFmpeg: 已安装</div>';
+                    }
+
+                    if (!data.deepgram_configured && !data.local_whisper_configured) {
+                        html += '<div>⚠️ 转录服务: 未配置 (请配置 Deepgram 或本地 Whisper)</div>';
+                    }
+
+                    if (data.install_hints.length) {
+                        html += '<div style="margin-top:10px;padding:10px;background:var(--bg-tertiary);border-radius:6px;">';
+                        data.install_hints.forEach(hint => {
+                            html += `<div style="color:var(--warning);">⚠️ ${hint}</div>`;
+                        });
+                        html += '</div>';
+                    }
+
+                    contentEl.innerHTML = html;
+                }
+            } catch (e) {
+                console.error('Check dependencies failed:', e);
+            }
+        }
+
+        // ========== 转录服务配置 ==========
+        async function loadTranscribeConfig() {
+            try {
+                const resp = await fetch(`${API_BASE}/audio-slicer/transcribe-config`);
+                const data = await resp.json();
+
+                // Deepgram 状态
+                const deepgramStatusEl = document.getElementById('deepgramStatus');
+                const deepgramInput = document.getElementById('deepgramApiKey');
+                if (data.deepgram_configured) {
+                    deepgramStatusEl.textContent = '✓ 已配置';
+                    deepgramStatusEl.className = 'status-badge success';
+                    // 不填入脱敏值，使用 placeholder 提示
+                    deepgramInput.value = '';
+                    deepgramInput.placeholder = '已配置 (输入新值可更新)';
+                } else {
+                    deepgramStatusEl.textContent = '未配置';
+                    deepgramStatusEl.className = 'status-badge';
+                    deepgramInput.placeholder = '输入 Deepgram API Key';
+                }
+
+                // 本地 Whisper 状态
+                const localStatusEl = document.getElementById('localWhisperStatus');
+                if (data.local_whisper_configured) {
+                    localStatusEl.textContent = '✓ 已配置';
+                    localStatusEl.className = 'status-badge success';
+                    document.getElementById('localWhisperUrl').value = data.local_whisper_url || '';
+                } else {
+                    localStatusEl.textContent = '未配置';
+                    localStatusEl.className = 'status-badge';
+                }
+
+                // 更新转录来源选项的可用状态
+                updateTranscribeSourceOptions(data.deepgram_configured, data.local_whisper_configured);
+            } catch (e) {
+                console.error('Load transcribe config failed:', e);
+            }
+        }
+
+        function updateTranscribeSourceOptions(hasDeepgram, hasLocal) {
+            const select = document.getElementById('transcribeSourceSelect');
+            const options = select.options;
+
+            for (let i = 0; i < options.length; i++) {
+                const opt = options[i];
+                let disabled = false;
+                let suffix = '';
+
+                if (opt.value === 'deepgram' && !hasDeepgram) {
+                    disabled = true;
+                    suffix = ' (未配置)';
+                } else if (opt.value === 'local' && !hasLocal) {
+                    disabled = true;
+                    suffix = ' (未配置)';
+                } else if (opt.value === 'both' && (!hasDeepgram || !hasLocal)) {
+                    disabled = true;
+                    suffix = ' (需两者都配置)';
+                }
+
+                opt.disabled = disabled;
+                // 更新显示文本
+                const baseText = opt.textContent.replace(/ \(.*\)$/, '');
+                opt.textContent = baseText + suffix;
+            }
+        }
+
+        async function saveDeepgramConfig() {
+            const apiKey = document.getElementById('deepgramApiKey').value.trim();
+
+            // 如果是空或脱敏值，不保存
+            if (!apiKey || apiKey.startsWith('***')) {
+                showToast('请输入有效的 API Key', true);
+                return false;
+            }
+
+            try {
+                const resp = await fetch(`${API_BASE}/audio-slicer/transcribe-config`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ deepgram_api_key: apiKey })
+                });
+
+                const data = await resp.json();
+                if (data.success) {
+                    showToast('✓ Deepgram 配置已保存');
+                    // 清空输入框，用 placeholder 显示已配置状态
+                    document.getElementById('deepgramApiKey').value = '';
+                    document.getElementById('deepgramApiKey').placeholder = '已配置 (输入新值可更新)';
+                    await loadTranscribeConfig();
+                    await checkDependencies();
+                    return true;
+                } else {
+                    showToast('保存失败', true);
+                    return false;
+                }
+            } catch (e) {
+                showToast('保存失败: ' + e.message, true);
+                return false;
+            }
+        }
+
+        async function testDeepgramConnection() {
+            const resultEl = document.getElementById('deepgramTestResult');
+            resultEl.className = 'test-result show';
+            resultEl.innerHTML = '测试中...';
+
+            const apiKey = document.getElementById('deepgramApiKey').value.trim();
+
+            // 如果输入了新的 API Key（非空且非脱敏值），先保存
+            if (apiKey && !apiKey.startsWith('***')) {
+                const saved = await saveDeepgramConfig();
+                if (!saved) {
+                    resultEl.className = 'test-result show error';
+                    resultEl.innerHTML = '保存失败，无法测试';
+                    return;
+                }
+            }
+
+            // 测试当前服务器上保存的配置
+            try {
+                const resp = await fetch(`${API_BASE}/audio-slicer/test-deepgram`, { method: 'POST' });
+                const data = await resp.json();
+
+                if (data.success) {
+                    resultEl.className = 'test-result show success';
+                    resultEl.innerHTML = `✓ 连接成功！服务: ${data.service}`;
+                } else {
+                    resultEl.className = 'test-result show error';
+                    resultEl.innerHTML = `✗ 连接失败: ${data.error}`;
+                }
+            } catch (e) {
+                resultEl.className = 'test-result show error';
+                resultEl.innerHTML = `✗ 测试失败: ${e.message}`;
+            }
+        }
+
+        async function saveLocalWhisperConfig() {
+            const url = document.getElementById('localWhisperUrl').value.trim();
+
+            try {
+                const resp = await fetch(`${API_BASE}/audio-slicer/transcribe-config`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ local_whisper_url: url })
+                });
+
+                const data = await resp.json();
+                if (data.success) {
+                    showToast('✓ 本地 Whisper 配置已保存');
+                    await loadTranscribeConfig();
+                    await checkDependencies();
+                } else {
+                    showToast('保存失败', true);
+                }
+            } catch (e) {
+                showToast('保存失败: ' + e.message, true);
+            }
+        }
+
+        async function testLocalWhisperConnection() {
+            const resultEl = document.getElementById('localWhisperTestResult');
+            resultEl.className = 'test-result show';
+            resultEl.innerHTML = '测试中...';
+
+            // 先保存
+            await saveLocalWhisperConfig();
+
+            try {
+                const resp = await fetch(`${API_BASE}/audio-slicer/test-local-whisper`, { method: 'POST' });
+                const data = await resp.json();
+
+                if (data.success) {
+                    resultEl.className = 'test-result show success';
+                    let html = `✓ 连接成功！引擎: ${data.engine}`;
+                    if (data.preloaded_models && data.preloaded_models.length) {
+                        html += `<br>已加载模型: ${data.preloaded_models.join(', ')}`;
+                    }
+                    resultEl.innerHTML = html;
+                } else {
+                    resultEl.className = 'test-result show error';
+                    resultEl.innerHTML = `✗ 连接失败: ${data.error}`;
+                }
+            } catch (e) {
+                resultEl.className = 'test-result show error';
+                resultEl.innerHTML = `✗ 测试失败: ${e.message}`;
+            }
+        }
+        
+        async function loadBooks() {
+            try {
+                const resp = await fetch(`${API_BASE}/books/`);
+                const books = await resp.json();
+                const select = document.getElementById('bookSelect');
+                select.innerHTML = '<option value="">选择书籍...</option>';
+                books.forEach(b => {
+                    select.innerHTML += `<option value="${b.id}">${b.title}</option>`;
+                });
+            } catch (e) {
+                console.error('Load books failed:', e);
+            }
+        }
+        
+        let chapterAssociations = {}; // 缓存章节关联信息（包含切割状态）
+
+        async function loadChapters() {
+            const bookId = document.getElementById('bookSelect').value;
+            const select = document.getElementById('chapterSelect');
+            select.innerHTML = '<option value="">选择章节...</option>';
+            document.getElementById('associationStatus').innerHTML = '';
+
+            if (!bookId) return;
+
+            try {
+                // 获取章节列表和关联信息
+                const [statusResp, assocResp] = await Promise.all([
+                    fetch(`${API_BASE}/admin/status?book_id=${bookId}`),
+                    fetch(`${API_BASE}/audio-slicer/associations/${bookId}`)
+                ]);
+
+                const statusData = await statusResp.json();
+                const assocData = await assocResp.json();
+
+                // 缓存关联信息（包含更多数据）
+                chapterAssociations = {};
+                (assocData.chapters || []).forEach(ch => {
+                    chapterAssociations[ch.chapter_num] = {
+                        source_audio: ch.source_audio,
+                        source_audio_name: ch.source_audio_name,
+                        is_sliced: ch.is_sliced,
+                        sliced_count: ch.sliced_count,
+                        total_sentences: ch.total_sentences
+                    };
+                });
+
+                const chapters = statusData.chapters || [];
+
+                chapters.forEach(ch => {
+                    const count = ch.sentence_count || 0;
+                    const assoc = chapterAssociations[ch.chapter_num] || {};
+
+                    // 状态图标
+                    let icons = '';
+                    if (assoc.is_sliced) {
+                        icons += '✅';  // 已切割
+                    }
+                    if (assoc.source_audio) {
+                        icons += '🔗';  // 已关联
+                    }
+
+                    // 切割进度
+                    let sliceInfo = '';
+                    if (assoc.is_sliced && assoc.sliced_count > 0) {
+                        sliceInfo = ` [${assoc.sliced_count}/${assoc.total_sentences}]`;
+                    }
+
+                    const status = count > 0 ? `(${count}句)${sliceInfo} ${icons}` : '(无句子)';
+                    select.innerHTML += `<option value="${ch.chapter_num}" ${count === 0 ? 'disabled' : ''}>
+                        Ch${ch.chapter_num}: ${ch.title || ''} ${status}
+                    </option>`;
+                });
+
+                // 监听章节选择变化
+                select.onchange = onChapterSelect;
+            } catch (e) {
+                console.error('Load chapters failed:', e);
+            }
+        }
+
+        function onChapterSelect() {
+            const chapterNum = document.getElementById('chapterSelect').value;
+            showAssociationStatus();
+
+            if (!chapterNum) return;
+
+            // 自动选择已关联的音频文件
+            const assoc = chapterAssociations[chapterNum];
+            if (assoc && assoc.source_audio_name) {
+                const audioSelect = document.getElementById('audioSelect');
+                // 尝试选中对应的音频文件
+                for (let i = 0; i < audioSelect.options.length; i++) {
+                    if (audioSelect.options[i].value === assoc.source_audio_name ||
+                        audioSelect.options[i].value.replace(/\\'/g, "'") === assoc.source_audio_name) {
+                        audioSelect.selectedIndex = i;
+                        break;
+                    }
+                }
+            }
+        }
+
+        function showAssociationStatus() {
+            const chapterNum = document.getElementById('chapterSelect').value;
+            const statusEl = document.getElementById('associationStatus');
+
+            if (!chapterNum) {
+                statusEl.innerHTML = '';
+                return;
+            }
+
+            const assoc = chapterAssociations[chapterNum];
+            let html = '';
+
+            if (assoc && assoc.source_audio) {
+                html += `<span style="color:var(--success);">✓ 已关联: ${assoc.source_audio_name}</span>`;
+                if (assoc.is_sliced) {
+                    html += ` <span style="color:var(--accent);">| ✅ 已切割 ${assoc.sliced_count}/${assoc.total_sentences} 句</span>`;
+                }
+            } else {
+                html = `<span style="color:var(--warning);">○ 未关联音频，请选择音频后点击"关联到章节"</span>`;
+            }
+
+            statusEl.innerHTML = html;
+        }
+
+        async function associateAudio() {
+            const bookId = document.getElementById('bookSelect').value;
+            const chapterNum = document.getElementById('chapterSelect').value;
+            const audioFile = document.getElementById('audioSelect').value;
+
+            if (!bookId || !chapterNum) {
+                showToast('请先选择书籍和章节', true);
+                return;
+            }
+
+            if (!audioFile) {
+                showToast('请选择要关联的音频文件', true);
+                return;
+            }
+
+            try {
+                const resp = await fetch(`${API_BASE}/audio-slicer/associate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        book_id: parseInt(bookId),
+                        chapter_num: parseInt(chapterNum),
+                        audio_filename: audioFile
+                    })
+                });
+
+                const data = await resp.json();
+
+                if (data.success) {
+                    showToast(`✓ ${data.message}`, false);
+                    // 更新缓存和显示
+                    chapterAssociations[chapterNum] = `/app/data/uploads/${audioFile}`;
+                    showAssociationStatus();
+                    // 刷新章节列表显示🔗图标
+                    await loadChapters();
+                    document.getElementById('chapterSelect').value = chapterNum;
+                    showAssociationStatus();
+                } else {
+                    showToast('关联失败: ' + (data.detail || ''), true);
+                }
+            } catch (e) {
+                showToast('关联失败: ' + e.message, true);
+            }
+        }
+        
+        async function loadUploads() {
+            try {
+                const resp = await fetch(`${API_BASE}/audio-slicer/uploads`);
+                const data = await resp.json();
+
+                const select = document.getElementById('audioSelect');
+                select.innerHTML = '<option value="">选择已上传的音频...</option>';
+
+                const listEl = document.getElementById('fileList');
+                listEl.innerHTML = '';
+
+                data.files.forEach(f => {
+                    // 转义文件名中的特殊字符
+                    const safeFilename = f.filename.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                    const displayFilename = escapeHtml(f.filename);
+
+                    select.innerHTML += `<option value="${safeFilename}">${displayFilename} (${f.size_mb} MB)</option>`;
+                    listEl.innerHTML += `
+                        <div class="file-item">
+                            <div class="file-info">
+                                <div class="file-name">📁 ${displayFilename}</div>
+                                <div class="file-size">${f.size_mb} MB</div>
+                            </div>
+                            <button class="btn btn-danger" onclick="deleteUpload('${safeFilename}')" style="padding:5px 10px;font-size:0.8em;">🗑</button>
+                        </div>
+                    `;
+                });
+
+                if (data.files.length === 0) {
+                    listEl.innerHTML = '<div style="color:var(--text-secondary);text-align:center;padding:20px;">暂无上传的音频</div>';
+                }
+            } catch (e) {
+                console.error('Load uploads failed:', e);
+            }
+        }
+        
+        // ========== 上传 ==========
+        function setupDragDrop() {
+            const zone = document.getElementById('uploadZone');
+            
+            zone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                zone.classList.add('dragover');
+            });
+            
+            zone.addEventListener('dragleave', () => {
+                zone.classList.remove('dragover');
+            });
+            
+            zone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                zone.classList.remove('dragover');
+                if (e.dataTransfer.files.length) {
+                    handleFiles(e.dataTransfer.files);
+                }
+            });
+
+            document.getElementById('fileInput').addEventListener('change', (e) => {
+                if (e.target.files.length) {
+                    handleFiles(e.target.files);
+                }
+            });
+        }
+        
+        async function handleFile(file) {
+            showToast(`正在上传 ${file.name}...`);
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const resp = await fetch(`${API_BASE}/audio-slicer/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await resp.json();
+
+                if (data.success) {
+                    showToast(`上传成功: ${data.filename}`, false);
+                    await loadUploads();
+                    document.getElementById('audioSelect').value = data.filename;
+                } else {
+                    showToast('上传失败: ' + (data.detail || ''), true);
+                }
+            } catch (e) {
+                showToast('上传失败: ' + e.message, true);
+            }
+        }
+
+        // 批量上传多个文件
+        async function handleFiles(fileList) {
+            const files = Array.from(fileList);
+            showToast(`检查 ${files.length} 个文件...`);
+
+            let success = 0;
+            let skipped = 0;
+
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+
+                // 检查文件是否已存在
+                let overwrite = false;
+                try {
+                    const checkResp = await fetch(`${API_BASE}/audio-slicer/uploads/check/${encodeURIComponent(file.name)}`);
+                    const checkData = await checkResp.json();
+
+                    if (checkData.exists) {
+                        // 文件已存在，询问用户
+                        const action = prompt(
+                            `文件 "${file.name}" 已存在！\n\n请选择操作：\n- 输入 1 覆盖\n- 输入 2 重命名上传\n- 输入 0 或取消跳过`,
+                            "1"
+                        );
+
+                        if (action === null || action === "0") {
+                            skipped++;
+                            continue;
+                        } else if (action === "1") {
+                            overwrite = true;
+                        }
+                        // action === "2" 或其他值，使用默认重命名
+                    }
+                } catch (e) {
+                    console.error(`Check failed: ${file.name}`, e);
+                }
+
+                showToast(`上传中 (${i+1}/${files.length}): ${file.name}`);
+
+                const formData = new FormData();
+                formData.append('file', file);
+
+                try {
+                    const url = overwrite
+                        ? `${API_BASE}/audio-slicer/upload?overwrite=true`
+                        : `${API_BASE}/audio-slicer/upload`;
+
+                    const resp = await fetch(url, {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const data = await resp.json();
+                    if (data.success) {
+                        success++;
+                        if (data.overwritten) {
+                            console.log(`覆盖: ${file.name}`);
+                        } else if (data.renamed) {
+                            console.log(`重命名: ${file.name} -> ${data.filename}`);
+                        }
+                    }
+                } catch (e) {
+                    console.error(`Upload failed: ${file.name}`, e);
+                }
+            }
+
+            await loadUploads();
+            let msg = `上传完成: ${success}/${files.length} 个文件`;
+            if (skipped > 0) msg += ` (跳过 ${skipped} 个)`;
+            showToast(msg, success < files.length - skipped);
+        }
+        
+        async function deleteUpload(filename) {
+            if (!confirm(`确定删除 ${filename}？`)) return;
+
+            try {
+                const resp = await fetch(`${API_BASE}/audio-slicer/uploads/${encodeURIComponent(filename)}`, { method: 'DELETE' });
+                if (resp.ok) {
+                    await loadUploads();
+                    showToast('已删除');
+                } else {
+                    const data = await resp.json();
+                    showToast('删除失败: ' + (data.detail || ''), true);
+                }
+            } catch (e) {
+                showToast('删除失败: ' + e.message, true);
+            }
+        }
+
+        // ========== 自动匹配 ==========
+        async function autoMatchAudio() {
+            const bookId = document.getElementById('bookSelect').value;
+            if (!bookId) {
+                showToast('请先选择书籍', true);
+                return;
+            }
+
+            showToast('正在分析匹配...');
+            document.getElementById('btnAutoMatch').disabled = true;
+
+            try {
+                // 获取章节列表用于下拉选择
+                const statusResp = await fetch(`${API_BASE}/admin/status?book_id=${bookId}`);
+                const statusData = await statusResp.json();
+                allChapters = statusData.chapters || [];
+
+                // 调用自动匹配API
+                const resp = await fetch(`${API_BASE}/audio-slicer/auto-match/${bookId}`, {
+                    method: 'POST'
+                });
+                matchData = await resp.json();
+
+                if (matchData.matches.length === 0) {
+                    showToast('没有可匹配的音频文件', true);
+                    document.getElementById('btnAutoMatch').disabled = false;
+                    return;
+                }
+
+                renderMatchTable();
+                document.getElementById('matchCard').style.display = 'block';
+                showToast(`找到 ${matchData.matches.length} 个文件`);
+            } catch (e) {
+                showToast('匹配失败: ' + e.message, true);
+            } finally {
+                document.getElementById('btnAutoMatch').disabled = false;
+            }
+        }
+
+        function renderMatchTable() {
+            if (!matchData) return;
+
+            const tbody = document.getElementById('matchBody');
+            tbody.innerHTML = '';
+
+            let matchedCount = 0;
+            let associatedCount = 0;
+            let pendingCount = 0;
+
+            matchData.matches.forEach((m, idx) => {
+                let statusClass = 'unmatched';
+                let statusText = '未匹配';
+
+                if (m.already_associated) {
+                    statusClass = 'associated';
+                    statusText = '已关联';
+                    associatedCount++;
+                } else if (m.chapter_num) {
+                    statusClass = 'pending';
+                    statusText = '待确认';
+                    pendingCount++;
+                    matchedCount++;
+                }
+
+                // 构建章节下拉选项
+                let chapterOptions = '<option value="">-- 选择章节 --</option>';
+                allChapters.forEach(ch => {
+                    const selected = (m.chapter_num === ch.chapter_num) ? 'selected' : '';
+                    const count = ch.sentence_count || 0;
+                    chapterOptions += `<option value="${ch.chapter_num}" ${selected}>Ch${ch.chapter_num}: ${ch.title || ''} (${count}句)</option>`;
+                });
+
+                // 默认勾选：待确认的自动匹配项
+                const shouldCheck = (m.chapter_num && !m.already_associated);
+
+                tbody.innerHTML += `
+                    <tr data-idx="${idx}">
+                        <td>
+                            <input type="checkbox" class="match-checkbox match-item-check"
+                                   data-idx="${idx}" ${shouldCheck ? 'checked' : ''}
+                                   ${m.already_associated ? 'title="已关联，勾选可覆盖"' : ''}>
+                        </td>
+                        <td>
+                            <div style="font-weight:500;">${escapeHtml(m.filename)}</div>
+                            ${m.current_audio ? `<div style="font-size:0.8em;color:var(--text-secondary);">当前: ${m.current_audio}</div>` : ''}
+                        </td>
+                        <td>
+                            <select class="match-select" data-idx="${idx}" onchange="updateMatchSelection(${idx}, this.value)">
+                                ${chapterOptions}
+                            </select>
+                        </td>
+                        <td><span class="match-status ${statusClass}">${statusText}</span></td>
+                    </tr>
+                `;
+            });
+
+            // 更新统计
+            document.getElementById('matchSummary').innerHTML = `
+                <div class="match-stat">
+                    <div class="match-stat-num" style="color:var(--accent);">${matchData.total_files}</div>
+                    <div class="match-stat-label">音频文件</div>
+                </div>
+                <div class="match-stat">
+                    <div class="match-stat-num" style="color:var(--success);">${matchedCount}</div>
+                    <div class="match-stat-label">自动匹配</div>
+                </div>
+                <div class="match-stat">
+                    <div class="match-stat-num" style="color:var(--warning);">${associatedCount}</div>
+                    <div class="match-stat-label">已关联</div>
+                </div>
+                <div class="match-stat">
+                    <div class="match-stat-num">${matchData.total_chapters}</div>
+                    <div class="match-stat-label">总章节数</div>
+                </div>
+            `;
+
+            // 未匹配章节提示
+            if (matchData.unmatched_chapters.length > 0) {
+                document.getElementById('unmatchedChaptersHint').innerHTML =
+                    `⚠️ 未匹配章节: Ch${matchData.unmatched_chapters.join(', Ch')}`;
+            } else {
+                document.getElementById('unmatchedChaptersHint').innerHTML = '';
+            }
+        }
+
+        function updateMatchSelection(idx, chapterNum) {
+            if (matchData && matchData.matches[idx]) {
+                matchData.matches[idx].chapter_num = chapterNum ? parseInt(chapterNum) : null;
+                // 自动勾选
+                const checkbox = document.querySelector(`.match-item-check[data-idx="${idx}"]`);
+                if (checkbox) {
+                    checkbox.checked = !!chapterNum;
+                }
+            }
+        }
+
+        function toggleSelectAll() {
+            const selectAll = document.getElementById('selectAllMatch').checked;
+            document.querySelectorAll('.match-item-check').forEach(cb => {
+                cb.checked = selectAll;
+            });
+        }
+
+        function hideMatchCard() {
+            document.getElementById('matchCard').style.display = 'none';
+            matchData = null;
+        }
+
+        async function confirmBatchAssociate() {
+            const bookId = document.getElementById('bookSelect').value;
+            if (!bookId || !matchData) return;
+
+            // 收集选中的匹配项
+            const associations = [];
+            document.querySelectorAll('.match-item-check:checked').forEach(cb => {
+                const idx = parseInt(cb.dataset.idx);
+                const m = matchData.matches[idx];
+                if (m && m.chapter_num) {
+                    associations.push({
+                        filename: m.filename,
+                        chapter_num: m.chapter_num
+                    });
+                }
+            });
+
+            if (associations.length === 0) {
+                showToast('请选择要关联的项目', true);
+                return;
+            }
+
+            if (!confirm(`确认关联 ${associations.length} 个音频文件到对应章节？`)) {
+                return;
+            }
+
+            document.getElementById('btnConfirmMatch').disabled = true;
+
+            try {
+                const resp = await fetch(`${API_BASE}/audio-slicer/batch-associate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        book_id: parseInt(bookId),
+                        associations: associations
+                    })
+                });
+
+                const data = await resp.json();
+
+                if (data.success) {
+                    showToast(`✓ 成功关联 ${data.associated_count} 个文件`);
+                    hideMatchCard();
+                    // 刷新章节列表
+                    await loadChapters();
+                } else {
+                    showToast('关联失败', true);
+                }
+            } catch (e) {
+                showToast('关联失败: ' + e.message, true);
+            } finally {
+                document.getElementById('btnConfirmMatch').disabled = false;
+            }
+        }
+
+        // ========== 任务 ==========
+        async function startTask() {
+            const bookId = document.getElementById('bookSelect').value;
+            const chapterNum = document.getElementById('chapterSelect').value;
+            const audioFile = document.getElementById('audioSelect').value;
+            const model = document.getElementById('modelSelect').value;
+            const sourceSelect = document.getElementById('transcribeSourceSelect').value;
+
+            if (!bookId || !chapterNum || !audioFile) {
+                showToast('请选择书籍、章节和音频文件', true);
+                return;
+            }
+
+            // 解析转录来源
+            let transcribeSources;
+            if (sourceSelect === 'both') {
+                transcribeSources = ['local', 'deepgram'];
+            } else if (sourceSelect === 'auto') {
+                transcribeSources = ['auto'];
+            } else {
+                transcribeSources = [sourceSelect];
+            }
+
+            document.getElementById('btnStart').disabled = true;
+            document.getElementById('progressCard').style.display = 'block';
+            document.getElementById('resultCard').style.display = 'none';
+            document.getElementById('comparePanel').style.display = 'none';
+            document.getElementById('enginesProgress').innerHTML = '';
+
+            // 重置对比数据
+            compareData = { alignments: [], currentIndex: 0, audioFilesBySource: {} };
+            taskEngines = {};
+
+            setStep(3);
+
+            try {
+                const resp = await fetch(`${API_BASE}/audio-slicer/start-task`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        book_id: parseInt(bookId),
+                        chapter_num: parseInt(chapterNum),
+                        audio_filename: audioFile,
+                        whisper_model: model,
+                        transcribe_sources: transcribeSources
+                    })
+                });
+
+                const data = await resp.json();
+
+                if (data.task_id) {
+                    currentTaskId = data.task_id;
+                    console.log(`任务已启动: ${data.task_id}`);
+                    console.log(`待处理句子: ${data.sentence_count} 句`);
+                    console.log(`转录服务: ${(data.transcribe_sources || []).join(', ')}`);
+                    showToast(`任务已启动，共 ${data.sentence_count} 句`);
+                    startPolling();
+                } else {
+                    showToast('启动失败: ' + (data.detail || ''), true);
+                    document.getElementById('btnStart').disabled = false;
+                }
+            } catch (e) {
+                showToast('启动失败: ' + e.message, true);
+                document.getElementById('btnStart').disabled = false;
+            }
+        }
+        
+        function startPolling() {
+            if (pollInterval) clearInterval(pollInterval);
+            // 立即执行一次，然后每秒轮询
+            pollTask();
+            pollInterval = setInterval(pollTask, 1000);
+        }
+
+        async function pollTask() {
+            if (!currentTaskId) {
+                console.log('pollTask: no currentTaskId');
+                return;
+            }
+
+            try {
+                const resp = await fetch(`${API_BASE}/audio-slicer/task/${currentTaskId}`);
+                const data = await resp.json();
+                console.log('pollTask data:', data.status, 'engines:', Object.keys(data.engines || {}), 'sources:', data.sources);
+
+                // 更新整体进度
+                document.getElementById('progressFill').style.width = (data.total_progress || 0) + '%';
+                document.getElementById('progressPercent').textContent = (data.total_progress || 0) + '%';
+                document.getElementById('progressStage').textContent = data.stage || '处理中';
+
+                // 更新各引擎进度
+                taskEngines = data.engines || {};
+                const sources = data.sources || [];
+                console.log('Before renderEnginesProgress:', {
+                    taskEngines,
+                    sources,
+                    hasEngines: Object.keys(taskEngines).length,
+                    hasSources: sources.length
+                });
+                renderEnginesProgress(taskEngines, sources);
+
+                // 检查是否有引擎完成，显示对比试听
+                updateComparePanel(data);
+
+                // 更新整体状态
+                const statusEl = document.getElementById('taskStatus');
+                const btnCancelAll = document.getElementById('btnCancelAll');
+
+                if (data.status === 'running') {
+                    statusEl.textContent = '处理中';
+                    statusEl.className = 'status-badge warning';
+                    btnCancelAll.disabled = false;
+                } else if (data.status === 'completed') {
+                    statusEl.textContent = '完成';
+                    statusEl.className = 'status-badge success';
+                    clearInterval(pollInterval);
+                    document.getElementById('btnStart').disabled = false;
+                    btnCancelAll.disabled = true;
+                    setStep(4);
+                    showResult(data.result);
+                } else if (data.status === 'failed') {
+                    statusEl.textContent = '失败';
+                    statusEl.className = 'status-badge error';
+                    clearInterval(pollInterval);
+                    document.getElementById('btnStart').disabled = false;
+                    btnCancelAll.disabled = true;
+                } else if (data.status === 'cancelled') {
+                    statusEl.textContent = '已取消';
+                    statusEl.className = 'status-badge warning';
+                    clearInterval(pollInterval);
+                    document.getElementById('btnStart').disabled = false;
+                    btnCancelAll.disabled = true;
+                }
+            } catch (e) {
+                console.error('Poll failed:', e);
+            }
+        }
+
+        function renderEnginesProgress(engines, sources) {
+            console.log('renderEnginesProgress called:', { engines, sources, engineKeys: Object.keys(engines) });
+            const container = document.getElementById('enginesProgress');
+            if (!container) {
+                console.error('enginesProgress container not found!');
+                return;
+            }
+            let html = '';
+
+            for (const source of sources) {
+                const engine = engines[source];
+                console.log(`Rendering engine ${source}:`, engine);
+                if (!engine) continue;
+
+                const label = ENGINE_NAMES[source] || source;
+                const color = ENGINE_COLORS[source] || '#6366f1';
+                const statusClass = engine.status;
+                const statusText = {
+                    'pending': '等待中',
+                    'running': '处理中',
+                    'completed': '✓ 完成',
+                    'failed': '✗ 失败',
+                    'cancelled': '已取消'
+                }[engine.status] || engine.status;
+
+                // 是否可以取消
+                const canCancel = engine.status === 'pending' || engine.status === 'running';
+
+                html += `
+                    <div class="engine-progress-panel" data-engine="${source}">
+                        <div class="engine-header">
+                            <div class="engine-title">
+                                <span>${label}</span>
+                                <span class="engine-status ${statusClass}">${statusText}</span>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:10px;">
+                                <span style="font-size:0.85em;color:var(--text-secondary);">${engine.progress}%</span>
+                                ${canCancel ? `<button class="btn-cancel-engine" onclick="cancelEngine('${source}')">取消</button>` : ''}
+                            </div>
+                        </div>
+                        <div class="progress-bar" style="height:6px;">
+                            <div class="progress-fill" style="width:${engine.progress}%;background:${color};"></div>
+                        </div>
+                        <div style="margin-top:8px;font-size:0.85em;color:var(--text-secondary);">${engine.stage || ''}</div>
+                        <div class="engine-log">
+                            ${(engine.logs || []).map(log => `<div>${escapeHtml(log)}</div>`).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            console.log('Setting enginesProgress HTML, length:', html.length, 'chars');
+            container.innerHTML = html;
+
+            // 自动滚动日志到底部
+            container.querySelectorAll('.engine-log').forEach(el => {
+                el.scrollTop = el.scrollHeight;
+            });
+        }
+
+        function updateComparePanel(taskData) {
+            const engines = taskData.engines || {};
+
+            // 收集所有完成引擎的对齐结果
+            let allAlignments = [];
+            let audioFilesBySource = {};
+            let hasCompleted = false;
+
+            for (const [source, engine] of Object.entries(engines)) {
+                if (engine.status === 'completed' && engine.result) {
+                    hasCompleted = true;
+                    audioFilesBySource[source] = engine.result.audio_files || {};
+
+                    // 使用第一个完成的引擎的对齐结果作为基础
+                    if (allAlignments.length === 0) {
+                        allAlignments = engine.result.alignments || [];
+                    }
+                }
+            }
+
+            if (!hasCompleted) {
+                document.getElementById('comparePanel').style.display = 'none';
+                return;
+            }
+
+            // 更新对比数据
+            compareData.alignments = allAlignments;
+            compareData.audioFilesBySource = audioFilesBySource;
+
+            // 显示对比面板
+            const panel = document.getElementById('comparePanel');
+            if (panel.style.display === 'none') {
+                panel.style.display = 'block';
+                document.getElementById('compareTotal').textContent = allAlignments.length;
+                renderCompareSentence();
+            }
+        }
+
+        function renderCompareSentence() {
+            const { alignments, currentIndex, audioFilesBySource } = compareData;
+            if (!alignments.length) return;
+
+            const alignment = alignments[currentIndex];
+            document.getElementById('compareIndex').textContent = currentIndex + 1;
+
+            const confClass = alignment.confidence > 0.8 ? 'high' : (alignment.confidence > 0.5 ? 'medium' : 'low');
+
+            let audioHtml = '';
+            for (const [source, files] of Object.entries(audioFilesBySource)) {
+                const filename = files[alignment.sentence_id];
+                const label = ENGINE_NAMES[source] || source;
+                const hasAudio = !!filename;
+
+                audioHtml += `
+                    <div class="compare-audio-item">
+                        <div class="compare-audio-label">${label}</div>
+                        <div class="compare-audio-controls">
+                            ${hasAudio
+                                ? `<button class="btn-play-compare" onclick="playCompareAudio('${source}', ${alignment.sentence_id})" data-source="${source}" data-sid="${alignment.sentence_id}">▶️ 播放</button>`
+                                : `<span style="color:var(--text-secondary);">无音频</span>`
+                            }
+                        </div>
+                    </div>
+                `;
+            }
+
+            document.getElementById('compareSentence').innerHTML = `
+                <div class="compare-sentence-text">
+                    <strong>#${alignment.sentence_id}</strong>: ${escapeHtml(alignment.sentence_text).replace(/\n/g, '<br>')}
+                </div>
+                <div style="margin-bottom:10px;font-size:0.9em;">
+                    <span style="color:var(--text-secondary);">匹配文本:</span>
+                    ${escapeHtml(alignment.matched_text).replace(/\n/g, '<br>') || '<span style="color:var(--danger);">未匹配</span>'}
+                </div>
+                <div style="margin-bottom:15px;font-size:0.85em;">
+                    <span style="color:var(--text-secondary);">时间:</span> ${alignment.start}s - ${alignment.end}s |
+                    <span style="color:var(--text-secondary);">置信度:</span>
+                    <span class="compare-confidence ${confClass}">${Math.round(alignment.confidence * 100)}%</span>
+                </div>
+                <div class="compare-audio-row">${audioHtml}</div>
+            `;
+
+            // 更新导航按钮状态
+            document.getElementById('btnComparePrev').disabled = currentIndex === 0;
+            document.getElementById('btnCompareNext').disabled = currentIndex >= alignments.length - 1;
+        }
+
+        function prevCompareSentence() {
+            if (compareData.currentIndex > 0) {
+                compareData.currentIndex--;
+                stopCurrentAudio();
+                renderCompareSentence();
+            }
+        }
+
+        function nextCompareSentence() {
+            if (compareData.currentIndex < compareData.alignments.length - 1) {
+                compareData.currentIndex++;
+                stopCurrentAudio();
+                renderCompareSentence();
+            }
+        }
+
+        function jumpToCompareSentence() {
+            const input = document.getElementById('compareJumpTo');
+            const idx = parseInt(input.value) - 1;
+            if (idx >= 0 && idx < compareData.alignments.length) {
+                compareData.currentIndex = idx;
+                stopCurrentAudio();
+                renderCompareSentence();
+                input.value = '';
+            }
+        }
+
+        function playCompareAudio(source, sentenceId) {
+            stopCurrentAudio();
+
+            // 从任务结果中获取文件名，直接访问音频文件
+            const audioFiles = compareData.audioFilesBySource[source] || {};
+            const filename = audioFiles[sentenceId];
+
+            if (!filename) {
+                showToast('音频文件不存在', true);
+                return;
+            }
+
+            // 直接访问音频文件
+            const url = `${API_BASE}/audio/${encodeURIComponent(filename)}`;
+
+            currentAudio = new Audio(url);
+
+            // 更新按钮状态
+            const btn = document.querySelector(`button[data-source="${source}"][data-sid="${sentenceId}"]`);
+            if (btn) {
+                btn.textContent = '⏹️ 停止';
+                btn.classList.add('playing');
+            }
+
+            currentAudio.onended = () => {
+                if (btn) {
+                    btn.textContent = '▶️ 播放';
+                    btn.classList.remove('playing');
+                }
+                currentAudio = null;
+            };
+
+            currentAudio.onerror = () => {
+                if (btn) {
+                    btn.textContent = '▶️ 播放';
+                    btn.classList.remove('playing');
+                }
+                showToast('播放失败', true);
+                currentAudio = null;
+            };
+
+            currentAudio.play();
+        }
+
+        function stopCurrentAudio() {
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio = null;
+                // 重置所有播放按钮
+                document.querySelectorAll('.btn-play-compare.playing').forEach(btn => {
+                    btn.textContent = '▶️ 播放';
+                    btn.classList.remove('playing');
+                });
+            }
+        }
+
+        async function cancelAllEngines() {
+            if (!currentTaskId) return;
+            if (!confirm('确定要取消所有引擎的任务吗？')) return;
+
+            try {
+                const resp = await fetch(`${API_BASE}/audio-slicer/cancel-task/${currentTaskId}`, {
+                    method: 'POST'
+                });
+                const data = await resp.json();
+                if (data.success) {
+                    showToast(data.message);
+                } else {
+                    showToast('取消失败', true);
+                }
+            } catch (e) {
+                showToast('取消失败: ' + e.message, true);
+            }
+        }
+
+        async function cancelEngine(source) {
+            if (!currentTaskId) return;
+            const label = ENGINE_NAMES[source] || source;
+            if (!confirm(`确定要取消 ${label} 的任务吗？`)) return;
+
+            try {
+                const resp = await fetch(`${API_BASE}/audio-slicer/cancel-engine/${currentTaskId}/${source}`, {
+                    method: 'POST'
+                });
+                const data = await resp.json();
+                if (data.success) {
+                    showToast(data.message);
+                } else {
+                    showToast(data.message || '取消失败', true);
+                }
+            } catch (e) {
+                showToast('取消失败: ' + e.message, true);
+            }
+        }
+        
+        // ========== 结果 ==========
+        function showResult(result) {
+            if (!result) return;
+
+            document.getElementById('resultCard').style.display = 'block';
+
+            // 构建来源统计
+            let sourceStatsHtml = '';
+            if (result.source_stats) {
+                Object.entries(result.source_stats).forEach(([source, stats]) => {
+                    const label = source === 'deepgram' ? '☁️ Deepgram' : '🖥️ 本地';
+                    sourceStatsHtml += `
+                        <div style="padding:10px 15px;background:var(--bg-tertiary);border-radius:6px;">
+                            <div style="font-weight:500;margin-bottom:5px;">${label}</div>
+                            <div style="font-size:0.85em;color:var(--text-secondary);">
+                                匹配: ${stats.matched} | 切割: ${stats.sliced}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            document.getElementById('resultSummary').innerHTML = `
+                <div style="display:flex;gap:30px;margin-bottom:15px;flex-wrap:wrap;">
+                    <div>
+                        <div style="font-size:2em;font-weight:bold;color:var(--accent);">${result.sliced_files}</div>
+                        <div style="color:var(--text-secondary);">成功切割</div>
+                    </div>
+                    <div>
+                        <div style="font-size:2em;font-weight:bold;color:var(--success);">${result.matched_sentences}</div>
+                        <div style="color:var(--text-secondary);">匹配成功</div>
+                    </div>
+                    <div>
+                        <div style="font-size:2em;font-weight:bold;">${result.total_sentences}</div>
+                        <div style="color:var(--text-secondary);">总句数</div>
+                    </div>
+                </div>
+                ${sourceStatsHtml ? `<div style="display:flex;gap:15px;margin-bottom:15px;">${sourceStatsHtml}</div>` : ''}
+            `;
+
+            const tbody = document.getElementById('resultBody');
+            tbody.innerHTML = '';
+
+            result.alignments.forEach(a => {
+                const confClass = a.confidence > 0.8 ? 'high' : (a.confidence > 0.5 ? 'medium' : 'low');
+                // 显示音频来源
+                let audioSourceIcons = '';
+                if (a.audio_sources && a.audio_sources.length) {
+                    audioSourceIcons = a.audio_sources.map(s => s === 'deepgram' ? '☁️' : '🖥️').join('');
+                }
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${a.sentence_id}</td>
+                        <td><div class="text-truncate" title="${escapeHtml(a.sentence_text)}">${escapeHtml(a.sentence_text).replace(/\n/g, ' ')}</div></td>
+                        <td><div class="text-truncate" title="${escapeHtml(a.matched_text)}">${escapeHtml(a.matched_text).replace(/\n/g, ' ') || '-'}</div></td>
+                        <td>${a.start}s - ${a.end}s</td>
+                        <td>
+                            <div class="confidence-bar">
+                                <div class="confidence-fill ${confClass}" style="width:${a.confidence * 100}%"></div>
+                            </div>
+                            ${Math.round(a.confidence * 100)}%
+                        </td>
+                        <td>${a.has_audio ? audioSourceIcons || '✅' : '❌'}</td>
+                    </tr>
+                `;
+            });
+        }
+        
+        async function applyResult() {
+            if (!currentTaskId) return;
+
+            const forceReplace = document.getElementById('forceReplace').checked;
+
+            // 更友好的确认提示
+            let confirmMsg = `保存切割结果到数据库？
+
+说明：
+• 切割文件名会保存到专门字段
+• 不会覆盖现有的 TTS 音频
+• 需要到音频审核页面选择使用哪个版本`;
+
+            if (forceReplace) {
+                confirmMsg += `
+
+⚠️ 强制替换模式：
+• 将覆盖已审核句子的切割音频
+• 旧文件会自动备份到 backup 目录`;
+            } else {
+                confirmMsg += `
+• 已审核的句子会被跳过（保护已审核音频）`;
+            }
+
+            if (!confirm(confirmMsg)) return;
+
+            try {
+                const resp = await fetch(`${API_BASE}/audio-slicer/apply/${currentTaskId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ force_replace: forceReplace })
+                });
+
+                const data = await resp.json();
+
+                if (data.success) {
+                    showToast(`✓ ${data.message}`, false);
+                    document.getElementById('btnApply').disabled = true;
+                    document.getElementById('btnApply').textContent = '✓ 已保存';
+
+                    // 显示详细信息
+                    let infoMsg = data.message;
+                    if (data.note) {
+                        infoMsg += '\n\n' + data.note;
+                    }
+
+                    // 询问是否跳转到审核页面
+                    const bookId = document.getElementById('bookSelect').value;
+                    const chapterNum = document.getElementById('chapterSelect').value;
+
+                    setTimeout(() => {
+                        if (confirm(infoMsg + '\n\n是否前往音频审核页面选择音频版本？')) {
+                            window.location.href = `/admin/audio-review?book=${bookId}&chapter=${chapterNum}`;
+                        }
+                    }, 500);
+                } else {
+                    showToast('保存失败: ' + (data.detail || ''), true);
+                }
+            } catch (e) {
+                showToast('保存失败: ' + e.message, true);
+            }
+        }
+        
+        // ========== 工具函数 ==========
+        function setStep(num) {
+            for (let i = 1; i <= 4; i++) {
+                const el = document.getElementById(`step${i}`);
+                el.classList.remove('active', 'done');
+                if (i < num) el.classList.add('done');
+                else if (i === num) el.classList.add('active');
+            }
+        }
+        
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        
+        function showToast(msg, isError) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = 'toast show' + (isError ? ' error' : ' success');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+        
+        // 初始化
+        init();
+    </script>
+</body>
+</html>

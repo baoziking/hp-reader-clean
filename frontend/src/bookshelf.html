@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HP Reader - 书架</title>
+    <style>
+        :root {
+            --bg-primary: #0f0f1a;
+            --bg-secondary: #1a1a2e;
+            --bg-tertiary: #252540;
+            --text-primary: #e8e6e3;
+            --text-secondary: #a0a0a0;
+            --accent: #6366f1;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* 导航栏 */
+        .navbar {
+            background: var(--bg-secondary);
+            padding: 0 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 56px;
+            border-bottom: 1px solid var(--bg-tertiary);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .navbar-inner {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .navbar-brand {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: var(--text-primary);
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        .navbar-brand:hover { color: var(--accent); }
+        .nav-link {
+            padding: 8px 14px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .nav-link:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .nav-link.active { background: var(--accent); color: white; }
+
+        /* 页面容器 */
+        .page-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        /* 页面头部 */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        .page-title {
+            font-size: 1.8em;
+            font-weight: 600;
+        }
+        .page-subtitle {
+            color: var(--text-secondary);
+            margin-top: 5px;
+            font-size: 14px;
+        }
+
+        /* 面包屑导航 */
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        .breadcrumb a {
+            color: var(--text-secondary);
+            text-decoration: none;
+        }
+        .breadcrumb a:hover { color: var(--accent); }
+        .breadcrumb .separator { color: var(--text-secondary); }
+        .breadcrumb .current { color: var(--text-primary); }
+
+        /* 书籍网格 */
+        .bookshelf-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 25px;
+        }
+
+        @media (min-width: 1200px) {
+            .bookshelf-grid {
+                grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            }
+        }
+
+        @media (max-width: 600px) {
+            .bookshelf-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 15px;
+            }
+        }
+
+        /* 书籍卡片 */
+        .book-card {
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .book-card:hover {
+            transform: translateY(-8px);
+        }
+        .book-card:hover .book-cover {
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+        }
+
+        .book-cover {
+            aspect-ratio: 2/3;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            background: linear-gradient(135deg, var(--bg-secondary), var(--bg-tertiary));
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: box-shadow 0.3s;
+        }
+        .book-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .book-cover .emoji-cover {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            font-size: 4em;
+        }
+
+        /* 进度条 */
+        .book-progress {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: rgba(0,0,0,0.5);
+        }
+        .book-progress-fill {
+            height: 100%;
+            background: var(--success);
+            transition: width 0.3s;
+        }
+
+        .book-info {
+            padding: 12px 5px 5px;
+        }
+        .book-title {
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 1.3;
+            margin-bottom: 4px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .book-meta {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* 章节网格 */
+        .chapter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .chapter-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 章节卡片 */
+        .chapter-card {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid var(--bg-tertiary);
+        }
+        .chapter-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            border-color: var(--accent);
+        }
+
+        .chapter-thumbnail {
+            aspect-ratio: 16/9;
+            background: var(--bg-tertiary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .chapter-thumbnail img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .chapter-thumbnail .chapter-number-big {
+            font-size: 3em;
+            font-weight: bold;
+            color: var(--text-secondary);
+            opacity: 0.5;
+        }
+
+        .chapter-status {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        .chapter-status.ready {
+            background: var(--success);
+            color: #000;
+        }
+        .chapter-status.not-ready {
+            background: rgba(0,0,0,0.6);
+            color: var(--text-secondary);
+        }
+
+        .chapter-info {
+            padding: 15px;
+        }
+        .chapter-num {
+            font-size: 12px;
+            color: var(--accent);
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+        .chapter-title {
+            font-size: 15px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+        .chapter-title-cn {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        .chapter-meta {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+        .empty-state .icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+        .empty-state h3 {
+            font-size: 1.3em;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+
+        /* 加载状态 */
+        .loading {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+        .loading .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--bg-tertiary);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* 返回按钮 */
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: var(--bg-tertiary);
+            border: none;
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .back-btn:hover {
+            background: var(--bg-secondary);
+        }
+
+        /* 用户信息 */
+        .user-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            background: var(--bg-tertiary);
+            border-radius: 20px;
+            font-size: 13px;
+            margin-left: 15px;
+        }
+        .btn-logout {
+            padding: 6px 12px;
+            background: transparent;
+            border: 1px solid var(--bg-tertiary);
+            color: var(--text-secondary);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+        .btn-logout:hover {
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="/bookshelf" class="navbar-brand">⚡ HP Reader</a>
+            <a href="/bookshelf" class="nav-link active">📚 书架</a>
+            <a href="#" class="nav-link" onclick="goToReader(); return false;">📖 学习</a>
+            <a href="/?page=originals" class="nav-link admin-only">📄 原文</a>
+            <a href="/admin/segment" class="nav-link admin-only">✂️ 分句</a>
+            <a href="/admin/checker" class="nav-link admin-only">📥 导入</a>
+            <a href="/admin/audio-slicer" class="nav-link admin-only">🎵 切割</a>
+            <a href="/admin/audio-review" class="nav-link admin-only">🎧 审核</a>
+            <a href="/admin/settings" class="nav-link admin-only">⚙️ 设置</a>
+            <div class="user-badge">
+                <span id="userAvatar">👤</span>
+                <span id="userName">-</span>
+            </div>
+            <button class="btn-logout" onclick="logout()">退出</button>
+        </div>
+    </nav>
+
+    <div class="page-container">
+        <!-- 书架视图 -->
+        <div id="shelfView">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">📚 我的书架</h1>
+                    <p class="page-subtitle">选择一本书开始学习</p>
+                </div>
+            </div>
+            <div id="bookGrid" class="bookshelf-grid">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>加载中...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 章节视图 -->
+        <div id="chapterView" style="display:none;">
+            <div class="breadcrumb">
+                <a href="#" onclick="showShelf(); return false;">书架</a>
+                <span class="separator">›</span>
+                <span class="current" id="currentBookName">-</span>
+            </div>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title" id="bookTitle">-</h1>
+                    <p class="page-subtitle" id="bookTitleCn">-</p>
+                </div>
+                <button class="back-btn" onclick="showShelf()">← 返回书架</button>
+            </div>
+            <div id="chapterGrid" class="chapter-grid">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>加载章节...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+        let currentUser = null;
+        let booksData = [];
+        let currentBook = null;
+
+        // 检查登录状态
+        function checkAuth() {
+            const saved = localStorage.getItem('hp_user');
+            if (!saved) {
+                window.location.href = '/';
+                return false;
+            }
+            currentUser = JSON.parse(saved);
+            document.getElementById('userAvatar').textContent = currentUser.avatar || '👤';
+            document.getElementById('userName').textContent = currentUser.name;
+
+            // 显示/隐藏管理链接
+            document.querySelectorAll('.admin-only').forEach(el => {
+                el.style.display = currentUser.role === 'parent' ? '' : 'none';
+            });
+            return true;
+        }
+
+        // 退出登录
+        function logout() {
+            localStorage.removeItem('hp_user');
+            window.location.href = '/';
+        }
+
+        // 导航到学习页面
+        function goToReader() {
+            const savedBook = localStorage.getItem('hp_current_book');
+            const savedChapter = localStorage.getItem('hp_current_chapter');
+            if (savedBook && savedChapter) {
+                window.location.href = `/?book=${savedBook}&chapter=${savedChapter}`;
+            } else {
+                // 还没选择章节，留在书架页面
+                alert('请先选择一个章节开始学习');
+            }
+        }
+
+        // 加载书籍列表
+        async function loadBooks() {
+            try {
+                const resp = await fetch(`${API_BASE}/books/`);
+                booksData = await resp.json();
+                renderBooks();
+            } catch (e) {
+                console.error('Failed to load books:', e);
+                document.getElementById('bookGrid').innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">😞</div>
+                        <h3>加载失败</h3>
+                        <p>请刷新页面重试</p>
+                    </div>
+                `;
+            }
+        }
+
+        // 渲染书籍网格
+        function renderBooks() {
+            const grid = document.getElementById('bookGrid');
+
+            if (!booksData.length) {
+                grid.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📚</div>
+                        <h3>书架空空如也</h3>
+                        <p>请先在原文管理中添加书籍</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = booksData.map(book => `
+                <div class="book-card" onclick="showBook(${book.id})">
+                    <div class="book-cover">
+                        ${book.cover_image
+                            ? `<img src="${book.cover_image}" alt="${escapeHtml(book.title)}">`
+                            : `<div class="emoji-cover">${book.cover_emoji || '📖'}</div>`
+                        }
+                        <div class="book-progress">
+                            <div class="book-progress-fill" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="book-info">
+                        <div class="book-title">${escapeHtml(book.title)}</div>
+                        <div class="book-meta">${book.chapters?.length || 0} 章节</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 显示书籍的章节
+        async function showBook(bookId) {
+            currentBook = booksData.find(b => b.id === bookId);
+            if (!currentBook) return;
+
+            // 保存当前选择
+            localStorage.setItem('hp_current_book', bookId);
+
+            document.getElementById('shelfView').style.display = 'none';
+            document.getElementById('chapterView').style.display = 'block';
+
+            document.getElementById('currentBookName').textContent = currentBook.title;
+            document.getElementById('bookTitle').textContent = currentBook.title;
+            document.getElementById('bookTitleCn').textContent = currentBook.title_cn || currentBook.author || '';
+
+            // 加载章节
+            await loadChapters(bookId);
+        }
+
+        // 加载章节
+        async function loadChapters(bookId) {
+            const grid = document.getElementById('chapterGrid');
+            grid.innerHTML = `<div class="loading"><div class="spinner"></div><p>加载章节...</p></div>`;
+
+            try {
+                const resp = await fetch(`${API_BASE}/admin/status?book_id=${bookId}`);
+                const data = await resp.json();
+
+                if (!data.chapters || !data.chapters.length) {
+                    grid.innerHTML = `
+                        <div class="empty-state">
+                            <div class="icon">📄</div>
+                            <h3>暂无章节</h3>
+                            <p>请先在原文管理中添加章节</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                // 获取章节详情
+                const bookResp = await fetch(`${API_BASE}/books/${bookId}`);
+                const bookData = await bookResp.json();
+                const chaptersMap = {};
+                (bookData.chapters || []).forEach(ch => {
+                    chaptersMap[ch.number] = ch;
+                });
+
+                // 过滤章节：孩子只能看到 audio_ready 的
+                let chapters = data.chapters;
+                if (currentUser.role !== 'parent') {
+                    chapters = chapters.filter(ch => ch.audio_ready);
+                }
+
+                if (!chapters.length) {
+                    grid.innerHTML = `
+                        <div class="empty-state">
+                            <div class="icon">🔒</div>
+                            <h3>暂无可用章节</h3>
+                            <p>等待管理员审核音频后开放</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                grid.innerHTML = chapters.map(ch => {
+                    const chapterDetail = chaptersMap[ch.chapter_num] || {};
+                    return `
+                        <div class="chapter-card" onclick="startReading(${bookId}, ${chapterDetail.id || 0}, ${ch.chapter_num})">
+                            <div class="chapter-thumbnail">
+                                ${chapterDetail.cover_image
+                                    ? `<img src="${chapterDetail.cover_image}" alt="Chapter ${ch.chapter_num}">`
+                                    : `<span class="chapter-number-big">${ch.chapter_num}</span>`
+                                }
+                                <span class="chapter-status ${ch.audio_ready ? 'ready' : 'not-ready'}">
+                                    ${ch.audio_ready ? '✓ 已就绪' : '○ 未就绪'}
+                                </span>
+                            </div>
+                            <div class="chapter-info">
+                                <div class="chapter-num">Chapter ${ch.chapter_num}</div>
+                                <div class="chapter-title">${escapeHtml(ch.title)}</div>
+                                ${ch.title_cn ? `<div class="chapter-title-cn">${escapeHtml(ch.title_cn)}</div>` : ''}
+                                <div class="chapter-meta">
+                                    <span>${ch.sentence_count || 0} 句</span>
+                                    ${ch.has_original ? '<span>✓ 有原文</span>' : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (e) {
+                console.error('Failed to load chapters:', e);
+                grid.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">😞</div>
+                        <h3>加载失败</h3>
+                        <p>请刷新页面重试</p>
+                    </div>
+                `;
+            }
+        }
+
+        // 返回书架
+        function showShelf() {
+            document.getElementById('shelfView').style.display = 'block';
+            document.getElementById('chapterView').style.display = 'none';
+            currentBook = null;
+        }
+
+        // 开始阅读
+        function startReading(bookId, chapterId, chapterNum) {
+            // 保存选择并跳转到阅读页面
+            localStorage.setItem('hp_current_book', bookId);
+            localStorage.setItem('hp_current_chapter', chapterId);
+            window.location.href = `/?book=${bookId}&chapter=${chapterId}`;
+        }
+
+        // HTML 转义
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 初始化
+        if (checkAuth()) {
+            loadBooks();
+        }
+    </script>
+</body>
+</html>

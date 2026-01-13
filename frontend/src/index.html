@@ -1,0 +1,2231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HP Reader - Harry Potter 英语学习</title>
+    <style>
+        :root {
+            --bg-primary: #1a1a2e;
+            --bg-secondary: #16213e;
+            --bg-tertiary: #0f3460;
+            --text-primary: #e8e8e8;
+            --text-secondary: #a0a0a0;
+            --accent: #e94560;
+            --accent-light: #ff6b6b;
+            --success: #4ade80;
+            --warning: #fbbf24;
+            --border: #2a2a4a;
+            --primary: #4a9eff;
+        }
+        
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+        
+        /* ========== 导航栏 ========== */
+        .navbar {
+            background: var(--bg-secondary);
+            padding: 0 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 56px;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar-inner {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .navbar-brand {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: var(--text-primary);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            margin-right: 12px;
+        }
+        .navbar-brand:hover { color: var(--accent); }
+
+        .navbar-nav {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        .nav-link {
+            padding: 8px 14px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 13px;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .nav-link:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .nav-link.active { background: var(--accent); color: white; }
+        .nav-link.admin-only { display: none; }
+        .nav-link.admin-only.visible { display: flex; }
+        
+        .book-selector {
+            padding: 6px 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-size: 13px;
+            min-width: 180px;
+            cursor: pointer;
+        }
+        .book-selector option {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+        .book-selector:hover { border-color: var(--accent); }
+        
+        .navbar-user {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            background: var(--bg-tertiary);
+            border-radius: 20px;
+            font-size: 14px;
+        }
+        
+        .user-avatar { font-size: 1.3em; }
+        
+        .btn-logout {
+            padding: 6px 12px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        
+        .btn-logout:hover { border-color: var(--accent); color: var(--accent); }
+        
+        /* ========== 登录页面 ========== */
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--bg-primary), var(--bg-secondary));
+        }
+        
+        .login-box {
+            background: var(--bg-secondary);
+            padding: 40px;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 400px;
+            border: 1px solid var(--border);
+        }
+        
+        .login-box h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        
+        .login-box .subtitle {
+            text-align: center;
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 15px;
+        }
+        
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        
+        .btn-login {
+            width: 100%;
+            padding: 14px;
+            background: var(--accent);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        .btn-login:hover { opacity: 0.9; }
+        
+        .login-error {
+            background: rgba(233, 69, 96, 0.1);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .login-hint {
+            margin-top: 20px;
+            padding: 15px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        
+        .login-hint strong { color: var(--warning); }
+        
+        /* ========== 页面容器 ========== */
+        .page { display: none; }
+        .page.active { display: block; }
+        
+        /* ========== 学习页面 ========== */
+        .reader-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .chapter-header {
+            text-align: center;
+            padding: 30px 0;
+        }
+        
+        .chapter-header h1 { font-size: 1.5em; margin-bottom: 10px; }
+        .chapter-header .book-title { color: var(--text-secondary); font-size: 14px; }
+        .change-chapter-link {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 6px 14px;
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 16px;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .change-chapter-link:hover {
+            background: var(--accent);
+            color: white;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .control-btn {
+            padding: 8px 16px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 13px;
+        }
+        
+        .control-btn:hover { border-color: var(--accent); }
+        .control-btn.active { background: var(--accent); border-color: var(--accent); }
+        
+        .sentence-card {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            margin-bottom: 15px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+        
+        .sentence-card.current { border-color: var(--accent); }
+        .sentence-card.mastered { border-left: 3px solid var(--success); }
+        
+        .sentence-main { padding: 20px; }
+        
+        .sentence-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .sentence-num {
+            background: var(--bg-tertiary);
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        
+        .sentence-actions { display: flex; gap: 8px; }
+        
+        .action-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .action-btn:hover { border-color: var(--accent); }
+        .action-btn.mastered { background: var(--success); border-color: var(--success); }
+        .action-btn.has-audio { background: rgba(99, 102, 241, 0.2); border-color: var(--accent); }
+        .action-btn.has-slice { background: rgba(74, 222, 128, 0.2); border-color: var(--success); }
+        .action-btn.has-issue { background: rgba(251, 191, 36, 0.3); border-color: var(--warning); }
+        .action-btn.playing { background: var(--accent); border-color: var(--accent); animation: pulse 1s infinite; }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        /* 音频问题标记卡片 */
+        .sentence-card.has-issue { border-color: var(--warning); border-width: 2px; }
+        .issue-badge {
+            display: inline-block;
+            background: var(--warning);
+            color: #000;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            margin-left: 8px;
+        }
+        
+        .sentence-text {
+            font-size: 1.1em;
+            line-height: 1.7;
+            font-family: Georgia, serif;
+            white-space: pre-wrap;
+        }
+
+        /* 特殊内容类型样式 */
+        .sentence-card.content-song {
+            border-left: 3px solid #a78bfa;
+            background: linear-gradient(135deg, rgba(167, 139, 250, 0.05) 0%, transparent 100%);
+        }
+        .sentence-card.content-song .sentence-text {
+            font-style: italic;
+            text-align: center;
+            color: #c4b5fd;
+        }
+        .sentence-card.content-letter {
+            border-left: 3px solid #fbbf24;
+            background: linear-gradient(135deg, rgba(251, 191, 36, 0.05) 0%, transparent 100%);
+        }
+        .sentence-card.content-letter .sentence-text {
+            font-family: 'Courier New', Courier, monospace;
+            padding: 10px 15px;
+            border: 1px dashed rgba(251, 191, 36, 0.3);
+            border-radius: 4px;
+        }
+        .sentence-card.content-poem {
+            border-left: 3px solid #34d399;
+            background: linear-gradient(135deg, rgba(52, 211, 153, 0.05) 0%, transparent 100%);
+        }
+        .sentence-card.content-poem .sentence-text {
+            font-style: italic;
+            text-align: center;
+            color: #6ee7b7;
+        }
+        .sentence-card.content-list {
+            border-left: 3px solid #60a5fa;
+            background: linear-gradient(135deg, rgba(96, 165, 250, 0.05) 0%, transparent 100%);
+        }
+        .sentence-card.content-list .sentence-text {
+            padding-left: 15px;
+        }
+        /* 内容类型标签 */
+        .content-type-badge {
+            font-size: 0.75em;
+            padding: 2px 6px;
+            border-radius: 3px;
+            margin-left: 8px;
+            background: rgba(255,255,255,0.1);
+        }
+        .sentence-card.content-song .content-type-badge { background: rgba(167, 139, 250, 0.2); color: #c4b5fd; }
+        .sentence-card.content-letter .content-type-badge { background: rgba(251, 191, 36, 0.2); color: #fbbf24; }
+        .sentence-card.content-poem .content-type-badge { background: rgba(52, 211, 153, 0.2); color: #6ee7b7; }
+        .sentence-card.content-list .content-type-badge { background: rgba(96, 165, 250, 0.2); color: #60a5fa; }
+        .sentence-card.content-dialogue .content-type-badge { background: rgba(244, 114, 182, 0.2); color: #f472b6; }
+
+        .expandable {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease;
+            background: rgba(0,0,0,0.15);
+        }
+        
+        .expandable.expanded { max-height: 5000px; overflow-y: auto; }
+        .expandable-content { padding: 15px 20px; }
+        .translation { color: var(--text-secondary); font-size: 1em; line-height: 1.6; }
+        
+        .analysis-section {
+            margin-bottom: 20px;
+        }
+        
+        .section-header {
+            font-weight: bold;
+            font-size: 1em;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .analysis-list {
+            list-style: disc;
+            padding-left: 20px;
+            margin: 0;
+            line-height: 1.8;
+        }
+        
+        .analysis-list > li {
+            margin: 8px 0;
+            color: var(--text-primary);
+        }
+        
+        .analysis-list strong {
+            color: var(--warning);
+        }
+        
+        .sub-list {
+            list-style: disc;
+            padding-left: 20px;
+            margin: 6px 0;
+        }
+        
+        .sub-list li {
+            margin: 4px 0;
+            color: var(--text-secondary);
+            font-size: 0.95em;
+        }
+        
+        .analysis-list code {
+            background: rgba(233, 69, 96, 0.15);
+            color: var(--accent-light);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+        }
+        
+        .analysis-list .ipa {
+            color: var(--text-secondary);
+        }
+        
+        .analysis-list .tags {
+            color: var(--success);
+        }
+
+        /* ========== 语法拓展按钮 ========== */
+        .btn-expand-grammar {
+            display: inline-block;
+            margin-left: 10px;
+            padding: 2px 8px;
+            font-size: 11px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-expand-grammar:hover {
+            background: var(--primary);
+            color: white;
+        }
+        .btn-expand-grammar:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-expand-grammar.loading::after {
+            content: '...';
+            animation: dots 1s infinite;
+        }
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+
+        /* ========== 拓展例句面板 ========== */
+        .grammar-expand-panel {
+            margin-top: 10px;
+            padding: 15px;
+            background: var(--bg-primary);
+            border-radius: 8px;
+            border-left: 3px solid var(--primary);
+        }
+        .grammar-expand-panel .explanation {
+            color: var(--text-secondary);
+            font-style: italic;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+        .example-sentence {
+            margin: 10px 0;
+            padding: 10px;
+            background: var(--bg-secondary);
+            border-radius: 6px;
+        }
+        .example-sentence .level-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            font-size: 10px;
+            font-weight: bold;
+            border-radius: 4px;
+            margin-right: 8px;
+        }
+        .level-badge.B1 { background: var(--success); color: #000; }
+        .level-badge.B2 { background: var(--primary); color: white; }
+        .level-badge.C1 { background: #9333ea; color: white; }
+        .example-sentence .english {
+            font-size: 14px;
+            margin: 6px 0;
+            line-height: 1.5;
+        }
+        .example-sentence .english .highlight {
+            background: rgba(74, 158, 255, 0.2);
+            padding: 1px 4px;
+            border-radius: 3px;
+            color: var(--primary);
+        }
+        .example-sentence .chinese {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        .example-sentence .sentence-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .example-sentence .sentence-content {
+            flex: 1;
+        }
+        .btn-speak {
+            flex-shrink: 0;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 1px solid var(--primary);
+            background: var(--bg-tertiary);
+            color: var(--primary);
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .btn-speak:hover {
+            background: var(--primary);
+            color: white;
+        }
+        .btn-speak:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-speak.playing {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: white;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+        
+        .empty-state .icon { font-size: 48px; margin-bottom: 15px; }
+        
+        /* ========== 管理页面通用 ========== */
+        .admin-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+        
+        .admin-header {
+            margin-bottom: 30px;
+        }
+        
+        .admin-header h1 { font-size: 1.5em; margin-bottom: 5px; }
+        .admin-header p { color: var(--text-secondary); }
+        
+        .card {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            border: 1px solid var(--border);
+        }
+        
+        .card h2 {
+            font-size: 1.1em;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        /* ========== 上传区域 ========== */
+        .upload-area {
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .upload-area:hover { border-color: var(--accent); background: rgba(233, 69, 96, 0.05); }
+        .upload-area.dragover { border-color: var(--success); background: rgba(74, 222, 128, 0.1); }
+        .upload-area .icon { font-size: 48px; margin-bottom: 15px; }
+        .upload-area p { color: var(--text-secondary); margin-bottom: 8px; }
+        .upload-area input { display: none; }
+        
+        /* ========== 章节列表 ========== */
+        .chapter-list { margin-top: 15px; }
+        
+        .chapter-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+        
+        .chapter-item .info { display: flex; align-items: center; gap: 15px; }
+        
+        .chapter-item .number {
+            background: var(--bg-primary);
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            min-width: 50px;
+            text-align: center;
+        }
+        
+        .chapter-item .title { font-size: 14px; }
+        .chapter-item .status { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+        
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+        }
+        
+        .status-badge.success { background: rgba(74, 222, 128, 0.2); color: var(--success); }
+        .status-badge.warning { background: rgba(251, 191, 36, 0.2); color: var(--warning); }
+        .status-badge.error { background: rgba(233, 69, 96, 0.2); color: var(--accent); }
+
+        /* 书籍封面样式 */
+        .book-item {
+            display: flex;
+            gap: 15px;
+            padding: 15px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+        .book-item:hover {
+            background: var(--bg-secondary);
+            transform: translateX(4px);
+        }
+        .book-item.selected {
+            border-color: var(--success);
+            background: rgba(76, 175, 80, 0.1);
+        }
+        .book-cover {
+            width: 60px;
+            height: 90px;
+            border-radius: 6px;
+            overflow: hidden;
+            flex-shrink: 0;
+            background: var(--bg-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.2s;
+        }
+        .book-cover:hover { transform: scale(1.05); }
+        .book-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .book-cover .emoji-cover {
+            font-size: 2em;
+        }
+        .book-cover .upload-hint {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            font-size: 10px;
+            text-align: center;
+            padding: 2px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .book-cover:hover .upload-hint { opacity: 1; }
+        .book-info { flex: 1; }
+        .book-info .book-title { font-weight: 500; margin-bottom: 4px; }
+        .book-info .book-title-cn { font-size: 12px; color: var(--text-secondary); }
+        .book-info .book-meta { font-size: 11px; color: var(--text-secondary); margin-top: 8px; }
+        .book-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            align-items: flex-end;
+        }
+        
+        .btn-delete {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            opacity: 0.5;
+            transition: opacity 0.2s;
+            padding: 4px 8px;
+        }
+        .btn-delete:hover { opacity: 1; }
+        
+        /* ========== 导入页面 ========== */
+        .import-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            height: calc(100vh - 250px);
+            min-height: 400px;
+        }
+        
+        .import-panel {
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        
+        .panel-header {
+            background: var(--bg-tertiary);
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .panel-header h3 { font-size: 14px; font-weight: 500; }
+        
+        .panel-content {
+            flex: 1;
+            overflow: auto;
+            padding: 15px;
+        }
+        
+        textarea.code-input {
+            width: 100%;
+            height: 100%;
+            min-height: 300px;
+            background: var(--bg-primary);
+            border: none;
+            color: var(--text-primary);
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 13px;
+            padding: 15px;
+            resize: none;
+            line-height: 1.6;
+        }
+        
+        textarea.code-input:focus { outline: none; }
+        
+        .original-display {
+            background: var(--bg-primary);
+            padding: 20px;
+            font-family: Georgia, serif;
+            font-size: 14px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            min-height: 300px;
+            border-radius: 6px;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        .btn:hover { background: var(--bg-secondary); }
+        .btn-primary { background: var(--accent); border-color: var(--accent); }
+        .btn-primary:hover { opacity: 0.9; }
+        .btn-success { background: var(--success); border-color: var(--success); color: #000; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        select.form-select {
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+        
+        .stats { display: flex; gap: 15px; font-size: 13px; color: var(--text-secondary); }
+        .stats .value { color: var(--warning); font-weight: bold; }
+        
+        /* ========== 消息提示 ========== */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 1000;
+            display: none;
+        }
+        
+        .toast.show { display: block; }
+        .toast.success { background: var(--success); color: #000; }
+        .toast.error { background: var(--accent); color: white; }
+        
+        /* ========== 预览句子 ========== */
+        .preview-sentence {
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+        
+        .preview-sentence .header {
+            background: var(--bg-primary);
+            padding: 8px 15px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .preview-sentence .text {
+            padding: 12px 15px;
+            font-size: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .preview-sentence .trans {
+            padding: 10px 15px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        
+        @media (max-width: 900px) {
+            .import-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <!-- ========== 登录页面 ========== -->
+    <div id="loginPage" class="login-container">
+        <div class="login-box">
+            <h1>⚡ HP Reader</h1>
+            <p class="subtitle">Harry Potter 英语学习平台</p>
+            
+            <div class="login-error" id="loginError"></div>
+            
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>选择用户</label>
+                    <select id="loginUser" required>
+                        <option value="Parent">👨 Parent (家长/管理员)</option>
+                        <option value="Kid">👦 Kid (孩子)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" id="loginPassword" placeholder="请输入密码" required>
+                </div>
+                <button type="submit" class="btn-login">登录</button>
+            </form>
+            
+            <div class="login-hint">
+                <strong>默认密码：</strong><br>
+                Parent: parent123<br>
+                Kid: kid123
+            </div>
+        </div>
+    </div>
+    
+    <!-- ========== 主应用 ========== -->
+    <div id="mainApp" style="display:none;">
+        <!-- 导航栏 -->
+        <nav class="navbar">
+            <div class="navbar-inner">
+                <a class="navbar-brand" href="/bookshelf">⚡ HP Reader</a>
+                <a class="nav-link" href="/bookshelf">📚 书架</a>
+                <a class="nav-link active" href="#" onclick="goToReader(); return false;">📖 学习</a>
+                <a class="nav-link admin-only" data-page="originals" href="/?page=originals">📄 原文</a>
+                <a class="nav-link admin-only" href="/admin/segment">✂️ 分句</a>
+                <a class="nav-link admin-only" href="/admin/checker">📥 导入</a>
+                <a class="nav-link admin-only" href="/admin/audio-slicer">🎵 切割</a>
+                <a class="nav-link admin-only" href="/admin/audio-review">🎧 审核</a>
+                <a class="nav-link admin-only" href="/admin/settings">⚙️ 设置</a>
+                <div class="user-info" style="margin-left: 12px;">
+                    <span class="user-avatar" id="currentAvatar">👨</span>
+                    <span id="currentUserName">Parent</span>
+                </div>
+                <button class="btn-logout" onclick="logout()">退出</button>
+            </div>
+        </nav>
+        <!-- 隐藏的书籍选择器，供 JS 使用 -->
+        <select id="globalBookSelect" style="display:none;" onchange="onBookChange()">
+            <option value="">选择书籍...</option>
+        </select>
+        
+        <!-- ========== 学习页面 ========== -->
+        <div id="readerPage" class="page active">
+            <div class="reader-container">
+                <div class="chapter-header">
+                    <div class="book-title" id="currentBookTitle">-</div>
+                    <h1 id="chapterTitle">-</h1>
+                    <a href="/bookshelf" class="change-chapter-link" id="changeChapterBtn">📚 换章节</a>
+                </div>
+
+                <div class="controls">
+                    <button class="control-btn" id="btnTranslation" onclick="toggleTranslation()">译文</button>
+                    <button class="control-btn" id="btnGrammar" onclick="toggleGrammar()">语法</button>
+                    <span id="audioStats" style="font-size:0.8em;color:var(--text-secondary);margin-left:auto;" title="已缓存音频/总句数"></span>
+                </div>
+
+                <div id="sentenceList">
+                    <!-- 内容由 JS 动态填充 -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- ========== 原文管理页面 ========== -->
+        <div id="originalsPage" class="page">
+            <div class="admin-container">
+                <div class="admin-header">
+                    <h1>📄 原文管理</h1>
+                    <p>管理书籍和章节原文</p>
+                </div>
+                
+                <!-- 当前工作书籍 -->
+                <div class="card" id="currentWorkBookCard" style="background: linear-gradient(135deg, var(--bg-tertiary) 0%, rgba(76,175,80,0.1) 100%); border: 1px solid var(--success);">
+                    <div style="display:flex;align-items:center;gap:15px;">
+                        <div style="font-size:2em;" id="currentWorkBookEmoji">📖</div>
+                        <div style="flex:1;">
+                            <div style="font-size:0.85em;color:var(--text-secondary);margin-bottom:4px;">当前工作书籍</div>
+                            <div style="font-size:1.2em;font-weight:600;" id="currentWorkBookTitle">未选择</div>
+                            <div style="font-size:0.85em;color:var(--text-secondary);" id="currentWorkBookMeta"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 书籍管理 -->
+                <div class="card" style="margin-top:20px;">
+                    <h2>📚 书籍管理 <span style="font-size:0.7em;font-weight:normal;color:var(--text-secondary);">（点击选择工作书籍）</span></h2>
+                    <div style="display:flex;gap:15px;align-items:flex-end;flex-wrap:wrap;">
+                        <div class="form-group" style="margin:0;flex:1;min-width:200px;">
+                            <label style="margin-bottom:5px;">书名（英文）</label>
+                            <input type="text" id="newBookTitle" class="form-select" placeholder="如: Harry Potter and the Chamber of Secrets" style="width:100%;">
+                        </div>
+                        <div class="form-group" style="margin:0;flex:1;min-width:150px;">
+                            <label style="margin-bottom:5px;">书名（中文）</label>
+                            <input type="text" id="newBookTitleCn" class="form-select" placeholder="如: 哈利波特与密室" style="width:100%;">
+                        </div>
+                        <button class="btn btn-primary" onclick="createBook()">➕ 创建新书</button>
+                    </div>
+                    <div id="bookList" style="margin-top:15px;"></div>
+                </div>
+                
+                <div class="card" style="margin-top:20px;">
+                    <h2>📤 批量上传原文（推荐）</h2>
+                    <p style="color:var(--text-secondary);margin-bottom:15px;">
+                        文件名格式: <code>01_The_Boy_Who_Lived.md</code>，会自动识别章节号和标题
+                    </p>
+                    <div class="upload-area" id="batchUploadArea" 
+                         onclick="document.getElementById('batchFileInput').click()"
+                         ondragover="event.preventDefault(); this.classList.add('dragover')"
+                         ondragleave="this.classList.remove('dragover')"
+                         ondrop="handleBatchDrop(event)">
+                        <input type="file" id="batchFileInput" accept=".md,.txt" multiple onchange="handleBatchUpload(this.files)" style="display:none;">
+                        <div class="icon">📁</div>
+                        <p>点击或拖拽多个文件到此处</p>
+                        <p style="font-size:12px;color:var(--text-secondary);">支持 .md 或 .txt 格式，可多选</p>
+                    </div>
+                    <div id="batchUploadStatus" style="margin-top:15px;"></div>
+                </div>
+                
+                <div class="card" style="margin-top:20px;">
+                    <h2>📝 单章上传</h2>
+                    <div style="display:flex;gap:15px;margin-bottom:20px;align-items:center;">
+                        <div class="form-group" style="margin:0;">
+                            <label style="margin-bottom:5px;">章节号</label>
+                            <input type="number" id="uploadChapterNum" class="form-select" value="1" min="1" max="17" style="width:80px;">
+                        </div>
+                        <div class="form-group" style="margin:0;flex:1;">
+                            <label style="margin-bottom:5px;">章节标题</label>
+                            <input type="text" id="uploadChapterTitle" class="form-select" placeholder="如: The Boy Who Lived" style="width:100%;">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>原文内容</label>
+                        <textarea id="originalTextInput" class="code-input" style="height:150px;" placeholder="直接粘贴原文内容..."></textarea>
+                    </div>
+                    
+                    <div style="display:flex;gap:10px;align-items:center;">
+                        <button class="btn btn-primary" onclick="submitOriginal()">保存原文</button>
+                    </div>
+                    
+                    <div id="uploadStatus" style="margin-top:15px;padding:10px;display:none;border-radius:6px;"></div>
+                </div>
+                
+                <div class="card" style="margin-top:20px;">
+                    <h2>📚 章节状态</h2>
+                    <div class="chapter-list" id="originalsChapterList">
+                        <p style="color:var(--text-secondary);">加载中...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast 消息 -->
+    <div class="toast" id="toast"></div>
+
+<script>
+const API_BASE = '/api';
+
+// ========== 全局状态 ==========
+let currentUser = null;
+let currentBookId = null;
+let booksData = [];
+let sentences = [];
+let settings = { showTranslation: false, showGrammar: false };
+
+// ========== 书籍管理 ==========
+async function loadBooks() {
+    try {
+        const resp = await fetch(`${API_BASE}/books/`);
+        booksData = await resp.json();
+
+        const select = document.getElementById('globalBookSelect');
+        select.innerHTML = '<option value="">选择书籍...</option>';
+
+        booksData.forEach(book => {
+            const opt = document.createElement('option');
+            opt.value = book.id;
+            opt.textContent = book.title;
+            select.appendChild(opt);
+        });
+
+        // 恢复上次选择的书籍（用于原文管理页面）
+        const savedBookId = localStorage.getItem('hp_current_book');
+        if (savedBookId) {
+            select.value = savedBookId;
+            currentBookId = parseInt(savedBookId);
+            onBookChange(false);
+        }
+    } catch (e) {
+        console.error('Failed to load books:', e);
+    }
+}
+
+// 直接加载指定书籍和章节（从书架跳转时使用）
+async function loadBooksAndChapter(bookId, chapterId) {
+    try {
+        // 加载书籍列表
+        const resp = await fetch(`${API_BASE}/books/`);
+        booksData = await resp.json();
+
+        // 更新书籍标题
+        const book = booksData.find(b => b.id === bookId);
+        document.getElementById('currentBookTitle').textContent = book ? book.title : '-';
+
+        // 直接加载章节内容
+        await loadChapterById(chapterId);
+    } catch (e) {
+        console.error('Failed to load:', e);
+        document.getElementById('sentenceList').innerHTML =
+            '<div class="empty-state"><div class="icon">❌</div><p>加载失败，请返回书架重试</p><a href="/bookshelf" class="change-chapter-link">返回书架</a></div>';
+    }
+}
+
+// 根据章节 ID 加载内容
+async function loadChapterById(chapterId) {
+    try {
+        const resp = await fetch(`${API_BASE}/chapters/${chapterId}/sentences`);
+        sentences = await resp.json();
+
+        // 获取章节信息
+        const chapterResp = await fetch(`${API_BASE}/books/${currentBookId}`);
+        const bookData = await chapterResp.json();
+        const chapter = bookData.chapters?.find(ch => ch.id === chapterId);
+
+        if (chapter) {
+            document.getElementById('chapterTitle').textContent = `Ch${chapter.number}: ${chapter.title}`;
+        }
+
+        renderSentences();
+    } catch (e) {
+        console.error('Failed to load chapter:', e);
+        document.getElementById('sentenceList').innerHTML =
+            '<div class="empty-state"><div class="icon">❌</div><p>章节加载失败</p></div>';
+    }
+}
+
+function onBookChange(save = true) {
+    const select = document.getElementById('globalBookSelect');
+    currentBookId = select.value ? parseInt(select.value) : null;
+
+    if (save && currentBookId) {
+        localStorage.setItem('hp_current_book', currentBookId);
+    }
+
+    // 更新书籍标题
+    const book = booksData.find(b => b.id === currentBookId);
+    document.getElementById('currentBookTitle').textContent = book ? book.title : '-';
+
+    // 加载原文状态（管理员用）
+    if (currentBookId && currentUser && currentUser.role === 'parent') {
+        loadOriginalsStatus();
+    }
+}
+
+// ========== 登录 ==========
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const name = document.getElementById('loginUser').value;
+    const password = document.getElementById('loginPassword').value;
+    
+    try {
+        const resp = await fetch(`${API_BASE}/users/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, password })
+        });
+        
+        const data = await resp.json();
+        
+        if (data.success) {
+            currentUser = data;
+            localStorage.setItem('hp_user', JSON.stringify(data));
+            // 登录成功后跳转到书架
+            window.location.href = '/bookshelf';
+        } else {
+            document.getElementById('loginError').textContent = data.message;
+            document.getElementById('loginError').style.display = 'block';
+        }
+    } catch (e) {
+        document.getElementById('loginError').textContent = '登录失败: ' + e.message;
+        document.getElementById('loginError').style.display = 'block';
+    }
+});
+
+function showMainApp() {
+    document.getElementById('loginPage').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'block';
+
+    // 更新用户信息
+    document.getElementById('currentAvatar').textContent = currentUser.avatar;
+    document.getElementById('currentUserName').textContent = currentUser.name;
+
+    // 显示/隐藏管理链接
+    document.querySelectorAll('.nav-link.admin-only').forEach(el => {
+        el.classList.toggle('visible', currentUser.role === 'parent');
+    });
+
+    // 处理 URL 参数
+    const urlParams = new URLSearchParams(window.location.search);
+    const pageParam = urlParams.get('page');
+    const bookParam = urlParams.get('book');
+    const chapterParam = urlParams.get('chapter');
+
+    // 如果是管理页面（如原文管理），直接加载
+    if (pageParam === 'originals' && currentUser.role === 'parent') {
+        loadBooks();
+        setTimeout(() => showPage('originals'), 100);
+        return;
+    }
+
+    // 阅读页面：必须有书籍和章节参数
+    if (!bookParam || !chapterParam) {
+        // 没有参数，跳转到书架选择
+        window.location.href = '/bookshelf';
+        return;
+    }
+
+    // 保存当前选择
+    localStorage.setItem('hp_current_book', bookParam);
+    localStorage.setItem('hp_current_chapter', chapterParam);
+    currentBookId = parseInt(bookParam);
+
+    // 直接加载指定章节
+    loadBooksAndChapter(parseInt(bookParam), parseInt(chapterParam));
+}
+
+function logout() {
+    currentUser = null;
+    localStorage.removeItem('hp_user');
+    document.getElementById('mainApp').style.display = 'none';
+    document.getElementById('loginPage').style.display = 'flex';
+    document.getElementById('loginPassword').value = '';
+    document.getElementById('loginError').style.display = 'none';
+}
+
+// 检查已保存的登录状态
+const savedUser = localStorage.getItem('hp_user');
+if (savedUser) {
+    currentUser = JSON.parse(savedUser);
+    showMainApp();
+}
+
+// ========== 事件委托：语法拓展按钮 ==========
+document.addEventListener('click', function(e) {
+    if (e.target.classList.contains('btn-expand-grammar')) {
+        const btn = e.target;
+        const uid = btn.dataset.uid;
+        const type = decodeURIComponent(btn.dataset.type || '');
+        const target = decodeURIComponent(btn.dataset.target || '');
+        const sentence = decodeURIComponent(btn.dataset.sentence || '');
+        expandGrammar(uid, type, target, sentence);
+    }
+});
+
+// ========== 页面导航 ==========
+function showPage(page) {
+    // 权限检查
+    if (page === 'originals' && currentUser.role !== 'parent') {
+        showToast('您没有权限访问此页面', 'error');
+        return;
+    }
+    
+    document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+    
+    document.getElementById(page + 'Page').classList.add('active');
+    const navLink = document.querySelector(`[data-page="${page}"]`);
+    if (navLink) navLink.classList.add('active');
+    
+    // 刷新数据
+    if (page === 'originals') loadOriginalsStatus();
+}
+
+// ========== 学习页面 ==========
+function renderSentences() {
+    const container = document.getElementById('sentenceList');
+    const isParent = currentUser && currentUser.role === 'parent';
+
+    if (!sentences.length) {
+        container.innerHTML = '<div class="empty-state"><div class="icon">📝</div><p>该章节暂无内容</p></div>';
+        document.getElementById('audioStats').textContent = '';
+        return;
+    }
+
+    // 更新音频统计：分割音频 / TTS音频 / 总数
+    const sliceCount = sentences.filter(s => s.audio_slice_filename || s.audio_slice_dg_filename || s.audio_manual_filename).length;
+    const ttsCount = sentences.filter(s => s.audio_tts_filename || s.audio_generated).length;
+    const issueCount = sentences.filter(s => s.audio_issue).length;
+    const statsEl = document.getElementById('audioStats');
+    let statsHtml = [];
+    if (sliceCount > 0) statsHtml.push(`🎵${sliceCount}`);
+    if (ttsCount > 0) statsHtml.push(`🔊${ttsCount}`);
+    if (issueCount > 0) statsHtml.push(`⚠️${issueCount}`);
+    statsEl.innerHTML = statsHtml.length ? statsHtml.join(' / ') + ` / ${sentences.length}` : '';
+
+    container.innerHTML = sentences.map((s, idx) => {
+        // 检查分割音频可用性
+        const hasSlice = s.audio_slice_filename || s.audio_slice_dg_filename || s.audio_manual_filename;
+        const sliceBtnClass = hasSlice ? 'has-slice' : '';
+        const sliceBtnTitle = hasSlice ? '播放分割音频' : '无分割音频';
+        const sliceBtnDisabled = !hasSlice ? 'disabled' : '';
+        const sliceBtnStyle = !hasSlice ? 'opacity:0.3;cursor:not-allowed;' : '';
+
+        // TTS 按钮状态
+        const canPlayTts = isParent || s.audio_generated || s.audio_tts_filename;
+        const ttsBtnDisabled = !canPlayTts ? 'disabled' : '';
+        const ttsBtnStyle = !canPlayTts ? 'opacity:0.3;cursor:not-allowed;' : '';
+        const ttsBtnTitle = !canPlayTts ? '音频未准备' : (s.audio_generated ? '已缓存' : '点击生成');
+
+        // 音频问题状态
+        const hasIssue = s.audio_issue;
+        const issueClass = hasIssue ? 'has-issue' : '';
+        const issueBadge = hasIssue ? `<span class="issue-badge">⚠️ ${s.audio_issue_note || '有问题'}</span>` : '';
+
+        // 问题标记按钮（仅管理员可见）
+        const issueBtn = isParent ? `
+            <button class="action-btn ${issueClass}"
+                    onclick="toggleAudioIssue(${s.id}, ${idx})"
+                    title="${hasIssue ? '取消问题标记' : '标记音频问题'}">
+                ${hasIssue ? '⚠️' : '✓'}
+            </button>
+        ` : '';
+
+        // 内容类型
+        const contentType = s.content_type || 'normal';
+        const contentTypeClass = contentType !== 'normal' ? `content-${contentType}` : '';
+
+        return `
+        <div class="sentence-card ${hasIssue ? 'has-issue' : ''} ${contentTypeClass}" id="sentence-${idx}" data-content-type="${contentType}">
+            <div class="sentence-main">
+                <div class="sentence-header">
+                    <span class="sentence-num">P${String(s.paragraph_num).padStart(2,'0')} S${s.sentence_num}${issueBadge}${contentType !== 'normal' ? ` <span class="content-type-badge">${getContentTypeLabel(contentType)}</span>` : ''}</span>
+                    <div class="sentence-actions">
+                        <button class="action-btn ${s.mastered ? 'mastered' : ''}" onclick="toggleMastered(${s.id},${idx})" title="掌握状态">
+                            ${s.mastered ? '✓' : '☆'}
+                        </button>
+                        <button class="action-btn ${sliceBtnClass}"
+                                id="slice-btn-${idx}"
+                                onclick="playSliceAudio(${s.id}, ${idx})"
+                                title="${sliceBtnTitle}"
+                                ${sliceBtnDisabled}
+                                style="${sliceBtnStyle}">
+                            🎵
+                        </button>
+                        <button class="action-btn ${s.audio_generated ? 'has-audio' : ''}"
+                                id="tts-btn-${idx}"
+                                onclick="playSentence(${s.id}, ${idx})"
+                                title="${ttsBtnTitle}"
+                                ${ttsBtnDisabled}
+                                style="${ttsBtnStyle}">
+                            ${s.audio_generated ? '🔊' : '🔈'}
+                        </button>
+                        ${issueBtn}
+                    </div>
+                </div>
+                <div class="sentence-text">${formatMultiline(s.original_text)}</div>
+            </div>
+            <div class="expandable translation-block ${settings.showTranslation ? 'expanded' : ''}">
+                <div class="expandable-content translation">${formatMultiline(s.translation || '')}</div>
+            </div>
+            <div class="expandable grammar-block ${settings.showGrammar ? 'expanded' : ''}">
+                <div class="expandable-content">
+                    ${formatGrammar(s.grammar_analysis, s.original_text)}
+                    ${formatVocabulary(s.vocabulary)}
+                </div>
+            </div>
+        </div>
+    `}).join('');
+}
+
+function formatGrammar(grammar, sentenceText) {
+    if (!grammar || !grammar.length) return '';
+
+    let html = '<div class="analysis-section">';
+    html += '<div class="section-header">语法</div>';
+    html += '<ul class="analysis-list">';
+    html += grammar.map((g, idx) => {
+        const type = g.type || '';
+        const target = g.target || '';
+        const uniqueId = `grammar-${Date.now()}-${idx}`;
+
+        let itemHtml = `<li id="${uniqueId}">`;
+        itemHtml += `<strong>[${escapeHtml(type)}]</strong>: ${escapeHtml(target)}`;
+        // 使用 data 属性避免特殊字符问题
+        const dataAttrs = `data-uid="${uniqueId}" data-type="${encodeURIComponent(type)}" data-target="${encodeURIComponent(target)}" data-sentence="${encodeURIComponent(sentenceText || '')}"`;
+        itemHtml += `<button class="btn-expand-grammar" ${dataAttrs}>拓展学习</button>`;
+
+        if (g.details && g.details.length) {
+            itemHtml += '<ul class="sub-list">';
+            g.details.forEach(d => {
+                itemHtml += `<li>${escapeHtml(d)}</li>`;
+            });
+            itemHtml += '</ul>';
+        }
+
+        itemHtml += `<div id="${uniqueId}-panel" class="grammar-expand-panel" style="display:none;"></div>`;
+        itemHtml += '</li>';
+        return itemHtml;
+    }).join('');
+    html += '</ul></div>';
+    return html;
+}
+
+function formatVocabulary(vocabulary) {
+    if (!vocabulary || !vocabulary.length) return '';
+    
+    let html = '<div class="analysis-section">';
+    html += '<div class="section-header">词汇</div>';
+    html += '<ul class="analysis-list">';
+    html += vocabulary.map(v => {
+        const tags = [];
+        if (v.level) tags.push(`[${v.level}]`);
+        if (v.tags && v.tags.length) v.tags.forEach(t => tags.push(`[${t}]`));
+        const tagStr = tags.join(' ');
+        
+        return `<li><code>${escapeHtml(v.word)}</code> <span class="ipa">/${escapeHtml(v.pronunciation || '')}/</span> (${escapeHtml(v.part_of_speech || '')}) <span class="tags">${tagStr}</span> ${escapeHtml(v.definition || '')}</li>`;
+    }).join('');
+    html += '</ul></div>';
+    return html;
+}
+
+function toggleTranslation() {
+    settings.showTranslation = !settings.showTranslation;
+    document.getElementById('btnTranslation').classList.toggle('active', settings.showTranslation);
+    document.querySelectorAll('.translation-block').forEach(el => {
+        el.classList.toggle('expanded', settings.showTranslation);
+    });
+}
+
+function toggleGrammar() {
+    settings.showGrammar = !settings.showGrammar;
+    document.getElementById('btnGrammar').classList.toggle('active', settings.showGrammar);
+    document.querySelectorAll('.grammar-block').forEach(el => {
+        el.classList.toggle('expanded', settings.showGrammar);
+    });
+}
+
+// 当前播放的音频实例
+let currentPlayingAudio = null;
+let currentPlayingBtnId = null;
+
+async function playSentence(sentenceId, idx) {
+    const btn = document.getElementById(`tts-btn-${idx}`);
+
+    // 如果正在播放同一个，停止
+    if (currentPlayingAudio && currentPlayingBtnId === `tts-btn-${idx}`) {
+        currentPlayingAudio.pause();
+        currentPlayingAudio = null;
+        if (btn) btn.classList.remove('playing');
+        currentPlayingBtnId = null;
+        return;
+    }
+
+    // 停止之前的播放
+    stopCurrentAudio();
+
+    try {
+        const audio = new Audio(`${API_BASE}/tts/audio/${sentenceId}`);
+
+        audio.onplay = () => {
+            if (btn) btn.classList.add('playing');
+        };
+
+        // 播放成功后更新本地状态
+        audio.oncanplay = () => {
+            if (idx >= 0 && !sentences[idx].audio_generated) {
+                sentences[idx].audio_generated = true;
+                // 更新按钮显示
+                if (btn) {
+                    btn.classList.add('has-audio');
+                    btn.innerHTML = '🔊';
+                    btn.title = '已缓存';
+                }
+                updateAudioStats();
+            }
+        };
+
+        audio.onended = () => {
+            if (btn) btn.classList.remove('playing');
+            currentPlayingAudio = null;
+            currentPlayingBtnId = null;
+        };
+
+        audio.onerror = () => {
+            if (btn) btn.classList.remove('playing');
+            currentPlayingAudio = null;
+            currentPlayingBtnId = null;
+            showToast('播放失败', 'error');
+        };
+
+        currentPlayingAudio = audio;
+        currentPlayingBtnId = `tts-btn-${idx}`;
+        audio.play();
+    } catch (e) {
+        showToast('播放失败', 'error');
+    }
+}
+
+// 播放分割音频
+async function playSliceAudio(sentenceId, idx) {
+    const btn = document.getElementById(`slice-btn-${idx}`);
+    const s = sentences[idx];
+
+    // 如果正在播放同一个，停止
+    if (currentPlayingAudio && currentPlayingBtnId === `slice-btn-${idx}`) {
+        currentPlayingAudio.pause();
+        currentPlayingAudio = null;
+        if (btn) btn.classList.remove('playing');
+        currentPlayingBtnId = null;
+        return;
+    }
+
+    // 停止之前的播放
+    stopCurrentAudio();
+
+    // 确定使用哪个版本的分割音频（优先级：manual > slice_dg > slice）
+    let source = 'slice';
+    if (s.audio_manual_filename) {
+        source = 'manual';
+    } else if (s.audio_slice_dg_filename) {
+        source = 'slice_dg';
+    } else if (s.audio_slice_filename) {
+        source = 'slice';
+    }
+
+    try {
+        const audio = new Audio(`${API_BASE}/audio-review/audio/${source}/${sentenceId}`);
+
+        audio.onplay = () => {
+            if (btn) btn.classList.add('playing');
+        };
+
+        audio.onended = () => {
+            if (btn) btn.classList.remove('playing');
+            currentPlayingAudio = null;
+            currentPlayingBtnId = null;
+        };
+
+        audio.onerror = () => {
+            if (btn) btn.classList.remove('playing');
+            currentPlayingAudio = null;
+            currentPlayingBtnId = null;
+            showToast('播放分割音频失败', 'error');
+        };
+
+        currentPlayingAudio = audio;
+        currentPlayingBtnId = `slice-btn-${idx}`;
+        audio.play();
+    } catch (e) {
+        showToast('播放失败', 'error');
+    }
+}
+
+// 停止当前播放
+function stopCurrentAudio() {
+    if (currentPlayingAudio) {
+        currentPlayingAudio.pause();
+        currentPlayingAudio = null;
+    }
+    if (currentPlayingBtnId) {
+        const oldBtn = document.getElementById(currentPlayingBtnId);
+        if (oldBtn) oldBtn.classList.remove('playing');
+        currentPlayingBtnId = null;
+    }
+}
+
+// 更新音频统计
+function updateAudioStats() {
+    const sliceCount = sentences.filter(s => s.audio_slice_filename || s.audio_slice_dg_filename || s.audio_manual_filename).length;
+    const ttsCount = sentences.filter(s => s.audio_tts_filename || s.audio_generated).length;
+    const issueCount = sentences.filter(s => s.audio_issue).length;
+    const statsEl = document.getElementById('audioStats');
+    let statsHtml = [];
+    if (sliceCount > 0) statsHtml.push(`🎵${sliceCount}`);
+    if (ttsCount > 0) statsHtml.push(`🔊${ttsCount}`);
+    if (issueCount > 0) statsHtml.push(`⚠️${issueCount}`);
+    statsEl.innerHTML = statsHtml.length ? statsHtml.join(' / ') + ` / ${sentences.length}` : '';
+}
+
+// 标记/取消音频问题
+async function toggleAudioIssue(sentenceId, idx) {
+    const s = sentences[idx];
+    const hasIssue = s.audio_issue;
+
+    // 如果要标记问题，询问备注
+    let note = null;
+    if (!hasIssue) {
+        note = prompt('请输入问题说明（可选）：', '');
+        if (note === null) return; // 用户取消
+    }
+
+    try {
+        const resp = await fetch(`${API_BASE}/audio-review/mark-issue/${sentenceId}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                has_issue: !hasIssue,
+                note: note || null
+            })
+        });
+
+        if (!resp.ok) {
+            const err = await resp.json();
+            throw new Error(err.detail || '操作失败');
+        }
+
+        const data = await resp.json();
+
+        // 更新本地状态
+        sentences[idx].audio_issue = data.audio_issue;
+        sentences[idx].audio_issue_note = data.audio_issue_note;
+
+        // 重新渲染
+        renderSentences();
+        showToast(data.audio_issue ? '已标记问题' : '已取消标记', 'success');
+    } catch (e) {
+        showToast('操作失败: ' + e.message, 'error');
+    }
+}
+
+// ========== 原文管理页面 ==========
+
+// 创建新书籍
+async function createBook() {
+    const title = document.getElementById('newBookTitle').value.trim();
+    const titleCn = document.getElementById('newBookTitleCn').value.trim();
+    
+    if (!title) {
+        showToast('请输入书名', 'error');
+        return;
+    }
+    
+    try {
+        const resp = await fetch(`${API_BASE}/books/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, title_cn: titleCn || null })
+        });
+        
+        if (!resp.ok) throw new Error('创建失败');
+        
+        const book = await resp.json();
+        showToast(`已创建: ${book.title}`, 'success');
+        
+        // 清空输入
+        document.getElementById('newBookTitle').value = '';
+        document.getElementById('newBookTitleCn').value = '';
+        
+        // 刷新书籍列表
+        await loadBooks();
+        
+        // 自动选择新创建的书籍
+        document.getElementById('globalBookSelect').value = book.id;
+        currentBookId = book.id;
+        localStorage.setItem('hp_current_book', book.id);
+        onBookChange(false);
+        
+        // 刷新书籍管理列表
+        renderBookList();
+    } catch (e) {
+        showToast('创建失败: ' + e.message, 'error');
+    }
+}
+
+// 渲染书籍列表
+function renderBookList() {
+    const container = document.getElementById('bookList');
+    if (!booksData.length) {
+        container.innerHTML = '<p style="color:var(--text-secondary)">暂无书籍</p>';
+        updateCurrentWorkBookDisplay();
+        return;
+    }
+
+    container.innerHTML = booksData.map(book => `
+        <div class="book-item ${currentBookId === book.id ? 'selected' : ''}" onclick="selectWorkBook(${book.id})">
+            <div class="book-cover" onclick="event.stopPropagation(); triggerCoverUpload(${book.id})" title="点击上传封面">
+                ${book.cover_image
+                    ? `<img src="${book.cover_image}" alt="${escapeHtml(book.title)}">`
+                    : `<span class="emoji-cover">${book.cover_emoji || '📖'}</span>`
+                }
+                <span class="upload-hint">📷 上传</span>
+            </div>
+            <div class="book-info">
+                <div class="book-title">${escapeHtml(book.title)}</div>
+                ${book.title_cn ? `<div class="book-title-cn">${escapeHtml(book.title_cn)}</div>` : ''}
+                <div class="book-meta">
+                    ${book.chapters?.length || 0} 章节
+                    ${currentBookId === book.id ? ' · <span style="color:var(--success)">✓ 当前工作</span>' : ''}
+                </div>
+            </div>
+            <div class="book-actions">
+                ${book.id > 1 ? `<button class="btn-delete" onclick="event.stopPropagation(); deleteBook(${book.id}, '${escapeHtml(book.title)}')" title="删除书籍">🗑</button>` : ''}
+            </div>
+        </div>
+    `).join('');
+
+    updateCurrentWorkBookDisplay();
+}
+
+// 选择工作书籍
+function selectWorkBook(bookId) {
+    currentBookId = bookId;
+    localStorage.setItem('hp_current_book', bookId);
+
+    // 更新隐藏的全局选择器
+    const select = document.getElementById('globalBookSelect');
+    if (select) select.value = bookId;
+
+    // 更新显示
+    renderBookList();
+    loadOriginalsStatus();
+
+    const book = booksData.find(b => b.id === bookId);
+    showToast(`已选择: ${book?.title || '未知书籍'}`, 'success');
+}
+
+// 更新当前工作书籍显示
+function updateCurrentWorkBookDisplay() {
+    const book = booksData.find(b => b.id === currentBookId);
+
+    document.getElementById('currentWorkBookEmoji').textContent = book?.cover_emoji || '📖';
+    document.getElementById('currentWorkBookTitle').textContent = book?.title || '未选择';
+    document.getElementById('currentWorkBookMeta').textContent = book
+        ? `${book.chapters?.length || 0} 章节 · 批量上传将添加到此书籍`
+        : '请在下方点击选择一本书籍';
+
+    // 更新卡片样式
+    const card = document.getElementById('currentWorkBookCard');
+    if (book) {
+        card.style.borderColor = 'var(--success)';
+        card.style.background = 'linear-gradient(135deg, var(--bg-tertiary) 0%, rgba(76,175,80,0.1) 100%)';
+    } else {
+        card.style.borderColor = 'var(--warning)';
+        card.style.background = 'linear-gradient(135deg, var(--bg-tertiary) 0%, rgba(251,191,36,0.1) 100%)';
+    }
+}
+
+// 触发封面上传
+function triggerCoverUpload(bookId) {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = (e) => uploadBookCover(bookId, e.target.files[0]);
+    input.click();
+}
+
+// 上传书籍封面
+async function uploadBookCover(bookId, file) {
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('cover_type', 'book');
+    formData.append('target_id', bookId);
+
+    try {
+        showToast('上传中...', 'success');
+        const resp = await fetch(`${API_BASE}/covers/upload`, {
+            method: 'POST',
+            body: formData
+        });
+
+        if (!resp.ok) {
+            const err = await resp.json();
+            throw new Error(err.detail || '上传失败');
+        }
+
+        const data = await resp.json();
+        showToast('封面上传成功！', 'success');
+
+        // 更新本地数据并重新渲染
+        const book = booksData.find(b => b.id === bookId);
+        if (book) {
+            book.cover_image = data.cover_url;
+        }
+        renderBookList();
+    } catch (e) {
+        showToast('上传失败: ' + e.message, 'error');
+    }
+}
+
+// 删除书籍
+async function deleteBook(bookId, bookTitle) {
+    if (!confirm(`确认删除书籍「${bookTitle}」及其所有章节和句子？\n\n此操作不可恢复！`)) return;
+    
+    try {
+        const resp = await fetch(`${API_BASE}/books/${bookId}`, { method: 'DELETE' });
+        if (!resp.ok) throw new Error('删除失败');
+        
+        showToast('删除成功', 'success');
+        
+        // 如果删除的是当前选中的书籍，清除选择
+        if (currentBookId === bookId) {
+            currentBookId = null;
+            localStorage.removeItem('hp_current_book');
+            document.getElementById('globalBookSelect').value = '';
+        }
+        
+        await loadBooks();
+        renderBookList();
+        loadChapterList();
+        loadOriginalsStatus();
+    } catch (e) {
+        showToast('删除失败: ' + e.message, 'error');
+    }
+}
+
+async function loadOriginalsStatus() {
+    // 先渲染书籍列表
+    renderBookList();
+    
+    if (!currentBookId) {
+        document.getElementById('originalsChapterList').innerHTML = '<p style="color:var(--text-secondary)">请先选择书籍</p>';
+        return;
+    }
+    
+    try {
+        const resp = await fetch(`${API_BASE}/admin/status?book_id=${currentBookId}`);
+        const data = await resp.json();
+        
+        const container = document.getElementById('originalsChapterList');
+        
+        if (!data.chapters || !data.chapters.length) {
+            container.innerHTML = '<p style="color:var(--text-secondary)">暂无章节</p>';
+            return;
+        }
+        
+        container.innerHTML = data.chapters.map(ch => `
+            <div class="chapter-item">
+                <div class="info">
+                    <span class="number">Ch${ch.chapter_num}</span>
+                    <span class="title">${escapeHtml(ch.title)}</span>
+                </div>
+                <div class="status">
+                    <span class="status-badge ${ch.has_original ? 'success' : 'error'}">
+                        ${ch.has_original ? '✓ 有原文' : '○ 无原文'}
+                    </span>
+                    <span class="status-badge ${ch.import_status === 'complete' ? 'success' : 'warning'}">
+                        ${ch.import_status === 'complete' ? `✓ ${ch.sentence_count}句` : '待导入'}
+                    </span>
+                    ${ch.has_original || ch.sentence_count > 0 ? `
+                        <button class="btn-delete" onclick="deleteChapterData(${ch.chapter_num}, ${ch.has_original}, ${ch.sentence_count})" title="删除">🗑</button>
+                    ` : ''}
+                </div>
+            </div>
+        `).join('');
+    } catch (e) {
+        console.error('Failed to load status:', e);
+        document.getElementById('originalsChapterList').innerHTML = 
+            '<p style="color:var(--accent)">加载失败</p>';
+    }
+}
+
+// ========== 原文上传功能 ==========
+
+// 批量上传处理
+function handleBatchDrop(event) {
+    event.preventDefault();
+    event.currentTarget.classList.remove('dragover');
+    if (event.dataTransfer.files.length) {
+        handleBatchUpload(event.dataTransfer.files);
+    }
+}
+
+async function handleBatchUpload(files) {
+    if (!files.length) return;
+    
+    if (!currentBookId) {
+        showToast('请先选择书籍', 'error');
+        return;
+    }
+    
+    const statusDiv = document.getElementById('batchUploadStatus');
+    statusDiv.innerHTML = '<p style="color:var(--warning)">正在上传...</p>';
+    
+    const formData = new FormData();
+    formData.append('book_id', currentBookId);
+    
+    for (let file of files) {
+        formData.append('files', file);
+    }
+    
+    try {
+        const resp = await fetch(`${API_BASE}/admin/originals/upload-batch`, {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await resp.json();
+        
+        if (data.success) {
+            let html = `<p style="color:var(--success);margin-bottom:10px;">✓ ${data.message}</p>`;
+            html += '<div style="font-size:13px;">';
+            data.results.forEach(r => {
+                if (r.success) {
+                    html += `<div style="color:var(--success);margin:4px 0;">✓ Ch${r.chapter_num}: ${r.title}</div>`;
+                } else {
+                    html += `<div style="color:var(--accent);margin:4px 0;">✗ ${r.filename}: ${r.error}</div>`;
+                }
+            });
+            html += '</div>';
+            statusDiv.innerHTML = html;
+            
+            showToast(data.message, 'success');
+            loadOriginalsStatus();
+        } else {
+            throw new Error(data.detail || '上传失败');
+        }
+    } catch (e) {
+        statusDiv.innerHTML = `<p style="color:var(--accent)">上传失败: ${e.message}</p>`;
+        showToast('上传失败', 'error');
+    }
+}
+
+// 提交单章原文
+async function submitOriginal() {
+    const chapterNum = document.getElementById('uploadChapterNum').value;
+    const chapterTitle = document.getElementById('uploadChapterTitle').value;
+    const content = document.getElementById('originalTextInput').value;
+    const statusDiv = document.getElementById('uploadStatus');
+    
+    if (!currentBookId) {
+        showToast('请先选择书籍', 'error');
+        return;
+    }
+    
+    if (!content.trim()) {
+        showToast('请输入原文内容', 'error');
+        return;
+    }
+    
+    if (!chapterTitle.trim()) {
+        showToast('请输入章节标题', 'error');
+        return;
+    }
+    
+    statusDiv.style.display = 'block';
+    statusDiv.style.background = 'rgba(74, 222, 128, 0.1)';
+    statusDiv.style.color = 'var(--success)';
+    statusDiv.textContent = '正在保存...';
+    
+    const formData = new FormData();
+    formData.append('book_id', currentBookId);
+    formData.append('chapter_num', chapterNum);
+    formData.append('title', chapterTitle);
+    formData.append('content', content);
+    
+    try {
+        const resp = await fetch(`${API_BASE}/admin/originals/upload`, {
+            method: 'POST',
+            body: formData
+        });
+        
+        if (!resp.ok) {
+            const errText = await resp.text();
+            throw new Error(errText);
+        }
+        
+        const data = await resp.json();
+        
+        if (data.success) {
+            statusDiv.textContent = '✓ ' + data.message;
+            showToast('保存成功', 'success');
+            loadOriginalsStatus();
+            // 清空输入
+            document.getElementById('originalTextInput').value = '';
+            document.getElementById('selectedFileName').textContent = '';
+        } else {
+            throw new Error(data.detail || '保存失败');
+        }
+    } catch (e) {
+        statusDiv.style.background = 'rgba(233, 69, 96, 0.1)';
+        statusDiv.style.color = 'var(--accent)';
+        statusDiv.textContent = '保存失败: ' + e.message;
+        showToast('保存失败: ' + e.message, 'error');
+    }
+}
+
+// 删除章节数据
+async function deleteChapterData(chapterNum, hasOriginal, sentenceCount) {
+    let msg = `确认删除第 ${chapterNum} 章的`;
+    let items = [];
+    if (hasOriginal) items.push('原文');
+    if (sentenceCount > 0) items.push(`${sentenceCount}个句子`);
+    msg += items.join('和') + '？';
+    
+    if (!confirm(msg)) return;
+    
+    try {
+        // 删除原文
+        if (hasOriginal) {
+            await fetch(`${API_BASE}/admin/originals/${currentBookId}/chapter/${chapterNum}`, { method: 'DELETE' });
+        }
+        // 删除句子
+        if (sentenceCount > 0) {
+            await fetch(`${API_BASE}/admin/import/${currentBookId}/chapter/${chapterNum}`, { method: 'DELETE' });
+        }
+        
+        showToast('删除成功', 'success');
+        loadOriginalsStatus();
+        loadChapterList();
+    } catch (e) {
+        showToast('删除失败: ' + e.message, 'error');
+    }
+}
+
+// ========== 工具函数 ==========
+function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// 处理多行文本：转义HTML并将换行符转换为<br>
+// 获取内容类型的显示标签
+function getContentTypeLabel(type) {
+    const labels = {
+        'normal': '',
+        'dialogue': '💬 对话',
+        'song': '🎵 歌词',
+        'letter': '✉️ 信件',
+        'poem': '📜 诗歌',
+        'list': '📋 列表'
+    };
+    return labels[type] || '';
+}
+
+function formatMultiline(str) {
+    if (!str) return '';
+    return escapeHtml(str).replace(/\n/g, '<br>');
+}
+
+function showToast(msg, type) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.className = 'toast show ' + type;
+    setTimeout(() => { toast.classList.remove('show'); }, 3000);
+}
+
+// ========== 语法拓展学习 ==========
+async function expandGrammar(elementId, grammarType, grammarTarget, originalSentence) {
+    const panel = document.getElementById(`${elementId}-panel`);
+    const btn = document.querySelector(`#${elementId} .btn-expand-grammar`);
+
+    // 如果已经展开，则收起
+    if (panel.style.display !== 'none') {
+        panel.style.display = 'none';
+        btn.textContent = '拓展学习';
+        return;
+    }
+
+    // 显示加载状态
+    btn.disabled = true;
+    btn.classList.add('loading');
+    btn.textContent = '生成中';
+    panel.innerHTML = '<p style="color:var(--text-secondary);">正在调用 DeepSeek 生成例句...</p>';
+    panel.style.display = 'block';
+
+    try {
+        const resp = await fetch(`${API_BASE}/grammar/expand`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                grammar_type: grammarType,
+                grammar_target: grammarTarget,
+                original_sentence: originalSentence
+            })
+        });
+
+        if (!resp.ok) {
+            const errData = await resp.json();
+            throw new Error(errData.detail || '请求失败');
+        }
+
+        const data = await resp.json();
+
+        // 渲染结果
+        let html = '';
+        if (data.explanation) {
+            html += `<div class="explanation">💡 ${escapeHtml(data.explanation)}</div>`;
+        }
+
+        html += '<div class="example-sentences">';
+        data.sentences.forEach((s, idx) => {
+            // 高亮语法部分
+            let englishHtml = escapeHtml(s.english);
+            if (s.highlight) {
+                const highlightEscaped = escapeHtml(s.highlight);
+                englishHtml = englishHtml.replace(
+                    new RegExp(highlightEscaped.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'),
+                    `<span class="highlight">${highlightEscaped}</span>`
+                );
+            }
+
+            const sentenceId = `${elementId}-sentence-${idx}`;
+            const escapedEnglish = s.english.replace(/'/g, "\\'").replace(/"/g, '\\"');
+
+            html += `
+                <div class="example-sentence">
+                    <div class="sentence-row">
+                        <div class="sentence-content">
+                            <span class="level-badge ${s.level}">${s.level}</span>
+                            <div class="english">${englishHtml}</div>
+                            <div class="chinese">${escapeHtml(s.chinese)}</div>
+                        </div>
+                        <button class="btn-speak" id="${sentenceId}-btn" onclick="speakText('${sentenceId}', '${escapedEnglish}')" title="朗读">
+                            🔊
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+        html += '</div>';
+
+        panel.innerHTML = html;
+        btn.textContent = '收起';
+
+    } catch (e) {
+        panel.innerHTML = `<p style="color:var(--accent);">❌ 生成失败: ${escapeHtml(e.message)}</p>`;
+        btn.textContent = '重试';
+    } finally {
+        btn.disabled = false;
+        btn.classList.remove('loading');
+    }
+}
+
+// ========== 导航：学习按钮 ==========
+function goToReader() {
+    const savedBook = localStorage.getItem('hp_current_book');
+    const savedChapter = localStorage.getItem('hp_current_chapter');
+
+    if (savedBook && savedChapter) {
+        // 有保存的书籍和章节，跳转到阅读页面（带参数）
+        window.location.href = `/?book=${savedBook}&chapter=${savedChapter}`;
+    } else {
+        // 没有选择过书籍/章节，跳转到书架
+        window.location.href = '/bookshelf';
+    }
+}
+
+// ========== TTS 朗读例句 ==========
+let currentAudio = null;
+let currentPlayingBtn = null;
+
+async function speakText(sentenceId, text) {
+    const btn = document.getElementById(`${sentenceId}-btn`);
+
+    // 如果正在播放同一个，停止
+    if (currentAudio && currentPlayingBtn === btn) {
+        currentAudio.pause();
+        currentAudio = null;
+        btn.classList.remove('playing');
+        btn.innerHTML = '🔊';
+        currentPlayingBtn = null;
+        return;
+    }
+
+    // 停止之前的播放
+    if (currentAudio) {
+        currentAudio.pause();
+        if (currentPlayingBtn) {
+            currentPlayingBtn.classList.remove('playing');
+            currentPlayingBtn.innerHTML = '🔊';
+        }
+    }
+
+    // 显示加载状态
+    btn.disabled = true;
+    btn.innerHTML = '⏳';
+
+    try {
+        const resp = await fetch(`${API_BASE}/tts/speak`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: text })
+        });
+
+        if (!resp.ok) {
+            const errData = await resp.json();
+            throw new Error(errData.detail || '生成语音失败');
+        }
+
+        const audioBlob = await resp.blob();
+        const audioUrl = URL.createObjectURL(audioBlob);
+
+        currentAudio = new Audio(audioUrl);
+        currentPlayingBtn = btn;
+
+        currentAudio.onplay = () => {
+            btn.classList.add('playing');
+            btn.innerHTML = '⏹';
+        };
+
+        currentAudio.onended = () => {
+            btn.classList.remove('playing');
+            btn.innerHTML = '🔊';
+            currentAudio = null;
+            currentPlayingBtn = null;
+            URL.revokeObjectURL(audioUrl);
+        };
+
+        currentAudio.onerror = () => {
+            btn.classList.remove('playing');
+            btn.innerHTML = '🔊';
+            currentAudio = null;
+            currentPlayingBtn = null;
+            showToast('播放失败', 'error');
+        };
+
+        await currentAudio.play();
+
+    } catch (e) {
+        showToast('朗读失败: ' + e.message, 'error');
+        btn.innerHTML = '🔊';
+    } finally {
+        btn.disabled = false;
+    }
+}
+</script>
+</body>
+</html>

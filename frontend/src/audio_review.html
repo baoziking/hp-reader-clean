@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HP Reader - 音频审核</title>
+    <style>
+        :root {
+            --bg-primary: #0f0f1a;
+            --bg-secondary: #1a1a2e;
+            --bg-tertiary: #252540;
+            --text-primary: #e8e6e3;
+            --text-secondary: #a0a0a0;
+            --accent: #6366f1;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* 统一导航栏 */
+        .navbar {
+            background: var(--bg-secondary);
+            padding: 0 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 56px;
+            border-bottom: 1px solid var(--bg-tertiary);
+        }
+        .navbar-inner {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .navbar-brand {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: var(--text-primary);
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        .navbar-brand:hover { color: var(--accent); }
+        .nav-link {
+            padding: 8px 14px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .nav-link:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .nav-link.active { background: var(--accent); color: white; }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .page-header h1 {
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .page-header-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .card {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .card-title {
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .status-badge {
+            font-size: 0.75em;
+            padding: 4px 10px;
+            border-radius: 20px;
+            background: var(--bg-tertiary);
+        }
+        .status-badge.success { background: rgba(34, 197, 94, 0.2); color: var(--success); }
+        .status-badge.warning { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+        .status-badge.error { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+
+        /* 筛选按钮组 */
+        .filter-group {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .filter-btn {
+            padding: 6px 12px;
+            font-size: 0.85em;
+            border: 1px solid var(--bg-tertiary);
+            background: transparent;
+            color: var(--text-secondary);
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .filter-btn:hover { border-color: var(--accent); color: var(--text-primary); }
+        .filter-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+        .filter-btn.issue { border-color: var(--warning); }
+        .filter-btn.issue.active { background: var(--warning); color: #000; }
+
+        /* 有问题的句子样式 */
+        .sentence-item.has-issue {
+            border-left: 3px solid var(--warning);
+            background: rgba(245, 158, 11, 0.1);
+        }
+        .issue-badge {
+            display: inline-block;
+            background: var(--warning);
+            color: #000;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.75em;
+            margin-left: 8px;
+        }
+        .btn-issue {
+            background: var(--warning);
+            color: #000;
+        }
+        .btn-issue:hover { background: #d97706; }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-primary:hover:not(:disabled) { background: #5558e3; }
+        
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover:not(:disabled) { background: #1ea550; }
+        
+        .btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); }
+        .btn-secondary:hover:not(:disabled) { background: #2d2d50; }
+        
+        .btn-danger { background: var(--danger); color: white; }
+        
+        .btn-sm { padding: 5px 10px; font-size: 0.8em; }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        /* 选择器 */
+        .selector-row {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+        
+        .form-group {
+            flex: 1;
+            min-width: 150px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--text-secondary);
+            font-size: 0.85em;
+        }
+        
+        .form-select {
+            width: 100%;
+            padding: 10px 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid transparent;
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-size: 0.95em;
+        }
+        .form-select:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        
+        /* 统计信息 */
+        .stats-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+        .stat-value.success { color: var(--success); }
+        .stat-value.warning { color: var(--warning); }
+        .stat-value.danger { color: var(--danger); }
+        
+        .stat-label {
+            font-size: 0.8em;
+            color: var(--text-secondary);
+        }
+        
+        /* 句子列表 */
+        .sentence-list {
+            max-height: 60vh;
+            overflow-y: auto;
+            contain: content; /* 性能优化：隔离布局计算 */
+        }
+        
+        .sentence-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            padding: 15px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            margin-bottom: 10px;
+            contain: layout style; /* 性能优化 */
+        }
+        
+        .sentence-item:hover {
+            background: #2d2d50;
+        }
+        
+        .sentence-item.reviewed {
+            border-left: 3px solid var(--success);
+        }
+        
+        .sentence-item.no-audio {
+            border-left: 3px solid var(--danger);
+            opacity: 0.7;
+        }
+        
+        .sentence-index {
+            flex: 0 0 60px;
+            font-weight: bold;
+            color: var(--text-secondary);
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .slicer-checkbox {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+            accent-color: var(--accent);
+        }
+        
+        /* 双版本音频控制 */
+        .audio-versions {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .audio-version {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            background: var(--bg-secondary);
+            border-radius: 6px;
+            border: 1px solid transparent;
+        }
+        
+        .audio-version.active {
+            border-color: var(--success);
+            background: rgba(34, 197, 94, 0.1);
+        }
+        
+        .audio-version.disabled {
+            opacity: 0.4;
+        }
+        
+        .version-label {
+            font-size: 0.8em;
+            color: var(--text-secondary);
+            min-width: 60px;
+        }
+        
+        .sentence-content {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .sentence-text {
+            margin-bottom: 5px;
+            line-height: 1.5;
+        }
+        
+        .sentence-meta {
+            font-size: 0.8em;
+            color: var(--text-secondary);
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .sentence-actions {
+            flex: 0 0 auto;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        
+        .btn-play {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+            padding: 0;
+        }
+        
+        .btn-play.has-audio {
+            background: var(--success);
+        }
+        
+        .btn-play.no-audio {
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+        }
+        
+        .btn-play.playing {
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        /* 音频来源标签 */
+        .audio-source {
+            font-size: 0.7em;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: var(--bg-secondary);
+        }
+        .audio-source.slice { background: rgba(99, 102, 241, 0.2); color: var(--accent); }
+        .audio-source.tts { background: rgba(34, 197, 94, 0.2); color: var(--success); }
+        
+        /* 审核状态 */
+        .review-status {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .review-checkbox {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        /* 进度条 */
+        .progress-bar {
+            height: 8px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: var(--success);
+            transition: width 0.3s;
+        }
+        
+        /* 保存状态 */
+        .save-status {
+            font-size: 0.85em;
+            color: var(--text-secondary);
+        }
+        .save-status.saving { color: var(--warning); }
+        .save-status.saved { color: var(--success); }
+        .save-status.error { color: var(--danger); }
+        
+        /* 底部操作栏 */
+        .bottom-bar {
+            position: sticky;
+            bottom: 0;
+            background: var(--bg-secondary);
+            padding: 15px 20px;
+            margin: 20px -20px -20px;
+            border-top: 1px solid var(--bg-tertiary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            padding: 12px 20px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            color: var(--text-primary);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        
+        /* 当前播放音频 */
+        #globalAudio { display: none; }
+        
+        /* 精细切割工具 - 固定底部面板 */
+        .slicer-tool {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--bg-primary);
+            border-top: 2px solid var(--accent);
+            padding: 15px 20px;
+            display: none;
+            z-index: 1000;
+            max-height: 45vh;
+            overflow-y: auto;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.3);
+            contain: layout style paint; /* 性能优化：完全隔离 */
+        }
+        .slicer-tool.show { display: block; }
+        
+        /* 当精细切割面板打开时，给主内容留出空间 */
+        body.slicer-open .review-content {
+            padding-bottom: 50vh;
+        }
+        
+        .slicer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .slicer-title {
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+        
+        .slicer-shortcuts {
+            font-size: 0.8em;
+            color: var(--text-secondary);
+            background: var(--bg-tertiary);
+            padding: 5px 10px;
+            border-radius: 4px;
+        }
+        
+        .slicer-shortcuts kbd {
+            background: var(--bg-secondary);
+            padding: 2px 6px;
+            border-radius: 3px;
+            margin: 0 2px;
+        }
+        
+        .selected-sentences {
+            background: var(--bg-secondary);
+            border-radius: 6px;
+            padding: 8px 10px;
+            margin-bottom: 10px;
+            max-height: 80px;
+            overflow-y: auto;
+            font-size: 0.85em;
+        }
+        
+        .selected-sentence-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 3px 0;
+            border-bottom: 1px solid var(--bg-tertiary);
+        }
+        .selected-sentence-item:last-child { border-bottom: none; }
+        
+        .selected-sentence-num {
+            color: var(--text-secondary);
+            flex: 0 0 40px;
+        }
+        
+        .selected-sentence-text {
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        /* 时间轴区域 */
+        .timeline-container {
+            background: var(--bg-secondary);
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+        
+        .timeline-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .time-display {
+            font-family: monospace;
+            font-size: 1.1em;
+            color: var(--accent);
+        }
+        
+        .timeline-slider {
+            flex: 1;
+            height: 50px;
+            position: relative;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .timeline-progress {
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            background: rgba(99, 102, 241, 0.3);
+            border-radius: 4px;
+            pointer-events: none;
+        }
+        
+        .timeline-selection {
+            position: absolute;
+            top: 0;
+            height: 100%;
+            background: rgba(34, 197, 94, 0.4);
+            border-left: 2px solid var(--success);
+            border-right: 2px solid var(--success);
+            pointer-events: none;
+        }
+        
+        .timeline-cursor {
+            position: absolute;
+            top: 0;
+            width: 2px;
+            height: 100%;
+            background: var(--accent);
+            pointer-events: none;
+        }
+        
+        .timeline-time-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7em;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+        
+        .marker-inputs {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .marker-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .marker-label {
+            font-size: 0.85em;
+            color: var(--text-secondary);
+        }
+        
+        .marker-input {
+            width: 70px;
+            padding: 5px 8px;
+            background: var(--bg-tertiary);
+            border: 1px solid transparent;
+            border-radius: 4px;
+            color: var(--text-primary);
+            font-family: monospace;
+            text-align: center;
+            will-change: border-color; /* 性能优化 */
+        }
+        .marker-input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        
+        .slicer-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-top: 10px;
+        }
+        
+        .save-target {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .save-target select {
+            padding: 6px 10px;
+            background: var(--bg-tertiary);
+            border: 1px solid transparent;
+            border-radius: 6px;
+            color: var(--text-primary);
+            max-width: 250px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 统一导航栏 -->
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="/" class="navbar-brand">⚡ HP Reader</a>
+            <a href="/" class="nav-link">📖 学习</a>
+            <a href="/?page=originals" class="nav-link">📄 原文</a>
+            <a href="/admin/segment" class="nav-link">✂️ 分句</a>
+            <a href="/admin/checker" class="nav-link">📥 导入</a>
+            <a href="/admin/audio-slicer" class="nav-link">🎵 切割</a>
+            <a href="/admin/audio-review" class="nav-link active">🎧 审核</a>
+            <a href="/admin/settings" class="nav-link">⚙️ 设置</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>🎧 音频审核</h1>
+            <div class="page-header-info">
+                <span class="save-status" id="saveStatus">就绪</span>
+            </div>
+        </div>
+        
+        <!-- 选择章节 -->
+        <div class="card">
+            <div class="selector-row">
+                <div class="form-group">
+                    <label class="form-label">书籍</label>
+                    <select class="form-select" id="bookSelect" onchange="loadChapters()">
+                        <option value="">选择书籍...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">章节</label>
+                    <select class="form-select" id="chapterSelect" onchange="loadSentences()">
+                        <option value="">选择章节...</option>
+                    </select>
+                </div>
+                <div class="btn-group" style="flex:0 0 auto;">
+                    <button class="btn btn-secondary" onclick="loadSentences()">🔄 刷新</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 审核内容 -->
+        <div class="card" id="reviewCard" style="display:none;">
+            <div class="card-header">
+                <div class="card-title">
+                    <span id="chapterTitle">Chapter 1</span>
+                    <span class="status-badge" id="chapterStatus">审核中</span>
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-secondary btn-sm" onclick="regenerateAllTTS()">🔊 全部用TTS生成</button>
+                    <button class="btn btn-secondary btn-sm" onclick="markAllReviewed()">✓ 全部标记已审</button>
+                </div>
+            </div>
+            
+            <!-- 统计 -->
+            <div class="stats-row">
+                <div class="stat-item">
+                    <div class="stat-value" id="statTotal">0</div>
+                    <div class="stat-label">总句数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value success" id="statHasAudio">0</div>
+                    <div class="stat-label">有音频</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value danger" id="statNoAudio">0</div>
+                    <div class="stat-label">无音频</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value warning" id="statIssues">0</div>
+                    <div class="stat-label">有问题</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statReviewed" style="color:var(--accent);">0</div>
+                    <div class="stat-label">已审核</div>
+                </div>
+            </div>
+
+            <!-- 筛选 -->
+            <div style="margin-bottom:15px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div class="filter-group">
+                    <span style="color:var(--text-secondary);font-size:0.85em;margin-right:5px;">筛选:</span>
+                    <button class="filter-btn active" data-filter="all" onclick="setFilter('all')">全部</button>
+                    <button class="filter-btn" data-filter="no-audio" onclick="setFilter('no-audio')">无音频</button>
+                    <button class="filter-btn" data-filter="has-audio" onclick="setFilter('has-audio')">有音频</button>
+                    <button class="filter-btn issue" data-filter="issues" onclick="setFilter('issues')">⚠️ 有问题</button>
+                    <button class="filter-btn" data-filter="unreviewed" onclick="setFilter('unreviewed')">未审核</button>
+                </div>
+                <div style="font-size:0.85em;color:var(--text-secondary);">
+                    显示: <span id="filterCount">0</span> 条
+                </div>
+            </div>
+            
+            <!-- 进度条 -->
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width:0%"></div>
+            </div>
+            
+            <!-- 句子列表 -->
+            <div class="sentence-list" id="sentenceList">
+                <p style="color:var(--text-secondary);text-align:center;padding:40px;">
+                    请选择章节...
+                </p>
+            </div>
+            
+            <!-- 底部操作栏 -->
+            <div class="bottom-bar">
+                <div class="btn-group">
+                    <button class="btn btn-secondary" onclick="saveReviewProgress()">💾 保存进度</button>
+                    <button class="btn btn-primary" onclick="openSlicerTool()" id="btnOpenSlicer">✂️ 精细切割</button>
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-success" onclick="markChapterReady()" id="btnMarkReady">
+                        ✓ 标记章节已完成
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 精细切割工具 - 固定底部面板 -->
+            <div class="slicer-tool" id="slicerTool">
+                <div class="slicer-header">
+                    <div class="slicer-title">✂️ 精细切割工具</div>
+                    <div class="slicer-shortcuts">
+                        <kbd>空格</kbd>播放/暂停 
+                        <kbd>[</kbd>起点 
+                        <kbd>]</kbd>终点 
+                        <kbd>←→</kbd>微调±0.05s
+                        <kbd>P</kbd>预览
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="closeSlicerTool()">✕ 关闭</button>
+                </div>
+                
+                <div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;align-items:center;">
+                    <button class="btn btn-primary btn-sm" onclick="mergeAndLoad()">🔗 合并选中句子</button>
+                    <button class="btn btn-warning btn-sm" onclick="loadChapterAudio()">📚 加载章节原始音频</button>
+                    <button class="btn btn-secondary btn-sm" onclick="clearSelection()">清除选择</button>
+                    <span id="chapterAudioStatus" style="color:var(--text-secondary);font-size:0.8em;"></span>
+                </div>
+                
+                <div class="selected-sentences" id="selectedSentencesList">
+                    <div style="color:var(--text-secondary);text-align:center;padding:10px;">
+                        请在上方勾选要切割的句子（单选或多选）
+                    </div>
+                </div>
+                
+                <div class="timeline-container" id="timelineContainer" style="display:none;">
+                    <div class="timeline-controls">
+                        <button class="btn btn-sm btn-secondary" onclick="slicerPlay()" id="slicerPlayBtn">▶</button>
+                        <button class="btn btn-sm btn-secondary" onclick="slicerStop()">⏹</button>
+                        <span class="time-display">
+                            <span id="currentTimeDisplay">0.00</span>s / <span id="totalTimeDisplay">0.00</span>s
+                        </span>
+                        <button class="btn btn-sm btn-secondary" onclick="adjustTime(-0.05)">-0.05s</button>
+                        <button class="btn btn-sm btn-secondary" onclick="adjustTime(0.05)">+0.05s</button>
+                        <span id="audioSourceLabel" style="color:var(--warning);font-size:0.8em;margin-left:10px;"></span>
+                    </div>
+                    
+                    <div class="timeline-slider" id="timelineSlider">
+                        <div class="timeline-progress" id="timelineProgress"></div>
+                        <div class="timeline-selection" id="timelineSelection"></div>
+                        <div class="timeline-cursor" id="timelineCursor"></div>
+                    </div>
+                    <div class="timeline-time-labels">
+                        <span>0.00s</span>
+                        <span id="timelineMidLabel">--</span>
+                        <span id="timelineEndLabel">--</span>
+                    </div>
+                    
+                    <div class="marker-inputs" style="margin-top:10px;">
+                        <div class="marker-group">
+                            <span class="marker-label">起点 <kbd>[</kbd>:</span>
+                            <input type="text" class="marker-input" id="startMarker" value="0.00" onchange="updateMarkers()">
+                        </div>
+                        <div class="marker-group">
+                            <span class="marker-label">终点 <kbd>]</kbd>:</span>
+                            <input type="text" class="marker-input" id="endMarker" value="0.00" onchange="updateMarkers()">
+                        </div>
+                        <button class="btn btn-sm btn-primary" onclick="previewSelection()">▶ 预览选区 <kbd>P</kbd></button>
+                        <span style="color:var(--text-secondary);font-size:0.8em;">
+                            选区时长: <span id="selectionDuration">0.00</span>s
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="slicer-actions" id="slicerActions" style="display:none;">
+                    <div class="save-target">
+                        <span>保存给:</span>
+                        <select id="saveTargetSelect"></select>
+                    </div>
+                    <button class="btn btn-success" onclick="saveSlicedAudio()">✓ 切割并保存</button>
+                    <span style="color:var(--text-secondary);font-size:0.8em;">
+                        (原音频将自动备份)
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="toast" id="toast"></div>
+    <audio id="globalAudio"></audio>
+    
+    <script>
+        const API_BASE = '/api';
+
+        let currentBookId = null;
+        let currentChapterNum = null;
+        let currentChapterId = null;
+        let sentences = [];
+        let reviewedSet = new Set();  // 已审核的句子ID
+        let currentlyPlaying = null;
+        let autoSaveTimer = null;
+        let hasUnsavedChanges = false;
+        let currentFilter = 'all';  // 当前筛选状态
+
+        const audio = document.getElementById('globalAudio');
+
+        // 跨页面通信 - 监听 Checker 页面的音频标记变化
+        const audioChannel = new BroadcastChannel('hp-reader-audio-sync');
+        audioChannel.onmessage = (event) => {
+            const { type, bookId, chapterNum, sentenceId, audioSource, audioIssue } = event.data;
+            // 只处理当前章节的消息
+            if (type === 'audio-mark-changed' &&
+                String(bookId) === String(currentBookId) &&
+                String(chapterNum) === String(currentChapterNum)) {
+                // 更新本地 sentences 数据
+                const sentence = sentences.find(s => s.id === sentenceId);
+                if (sentence) {
+                    sentence.audio_source = audioSource;
+                    sentence.audio_issue = audioIssue;
+                    // 有 audio_source 且不是问题的，自动标记为已审核
+                    if (audioSource && !audioIssue) {
+                        reviewedSet.add(sentenceId);
+                    } else if (audioIssue) {
+                        reviewedSet.delete(sentenceId);
+                    }
+                    // 重新渲染
+                    updateStats();
+                    renderSentences();
+                }
+            }
+        };
+        
+        // ========== 初始化 ==========
+        async function init() {
+            await loadBooks();
+            
+            // 检查URL参数
+            const params = new URLSearchParams(window.location.search);
+            const bookId = params.get('book');
+            const chapterNum = params.get('chapter');
+            
+            if (bookId) {
+                document.getElementById('bookSelect').value = bookId;
+                await loadChapters();
+                
+                if (chapterNum) {
+                    document.getElementById('chapterSelect').value = chapterNum;
+                    await loadSentences();
+                }
+            }
+            
+            // 设置自动保存
+            setInterval(autoSave, 30000);  // 30秒自动保存
+            
+            // 页面离开提示
+            window.addEventListener('beforeunload', (e) => {
+                if (hasUnsavedChanges) {
+                    e.preventDefault();
+                    e.returnValue = '';
+                }
+            });
+        }
+        
+        async function loadBooks() {
+            try {
+                const resp = await fetch(`${API_BASE}/books/`);
+                const books = await resp.json();
+                const select = document.getElementById('bookSelect');
+                select.innerHTML = '<option value="">选择书籍...</option>';
+                books.forEach(b => {
+                    select.innerHTML += `<option value="${b.id}">${b.title}</option>`;
+                });
+            } catch (e) {
+                console.error('Load books failed:', e);
+            }
+        }
+        
+        async function loadChapters() {
+            const bookId = document.getElementById('bookSelect').value;
+            const select = document.getElementById('chapterSelect');
+            select.innerHTML = '<option value="">选择章节...</option>';
+            currentBookId = bookId;
+            
+            if (!bookId) return;
+            
+            try {
+                const resp = await fetch(`${API_BASE}/admin/status?book_id=${bookId}`);
+                const data = await resp.json();
+                const chapters = data.chapters || [];
+                
+                chapters.forEach(ch => {
+                    const count = ch.sentence_count || 0;
+                    const audioStatus = ch.audio_ready ? '✓' : '○';
+                    const status = count > 0 ? `(${count}句 ${audioStatus})` : '(无句子)';
+                    select.innerHTML += `<option value="${ch.chapter_num}" ${count === 0 ? 'disabled' : ''}>
+                        Chapter ${ch.chapter_num}: ${ch.title || ''} ${status}
+                    </option>`;
+                });
+            } catch (e) {
+                console.error('Load chapters failed:', e);
+            }
+        }
+        
+        async function loadSentences() {
+            const bookId = document.getElementById('bookSelect').value;
+            const chapterNum = document.getElementById('chapterSelect').value;
+            
+            if (!bookId || !chapterNum) {
+                document.getElementById('reviewCard').style.display = 'none';
+                return;
+            }
+            
+            currentBookId = bookId;
+            currentChapterNum = chapterNum;
+            
+            try {
+                // 加载句子
+                const resp = await fetch(`${API_BASE}/audio-review/sentences/${bookId}/${chapterNum}`);
+                const data = await resp.json();
+                
+                sentences = data.sentences || [];
+                currentChapterId = data.chapter_id;
+                
+                // 加载审核进度
+                await loadReviewProgress();
+                
+                // 更新UI
+                document.getElementById('reviewCard').style.display = 'block';
+                document.getElementById('chapterTitle').textContent = `Chapter ${chapterNum}`;
+                
+                updateStats();
+                renderSentences();
+                updateChapterStatus(data.audio_ready);
+                
+            } catch (e) {
+                console.error('Load sentences failed:', e);
+                showToast('加载失败: ' + e.message, true);
+            }
+        }
+        
+        // ========== 审核进度管理 ==========
+        async function loadReviewProgress() {
+            try {
+                const resp = await fetch(`${API_BASE}/audio-review/progress/${currentBookId}/${currentChapterNum}`);
+                const data = await resp.json();
+
+                reviewedSet = new Set(data.reviewed_ids || []);
+
+                // 自动将已标记 audio_source 的句子视为已审核
+                // (在 Checker 页面标记了本地/DG 就不需要再审核)
+                sentences.forEach(s => {
+                    if (s.audio_source && !s.audio_issue) {
+                        reviewedSet.add(s.id);
+                    }
+                });
+
+                hasUnsavedChanges = false;
+                updateSaveStatus('saved');
+            } catch (e) {
+                console.error('Load review progress failed:', e);
+                reviewedSet = new Set();
+            }
+        }
+        
+        async function saveReviewProgress() {
+            updateSaveStatus('saving');
+            
+            try {
+                const resp = await fetch(`${API_BASE}/audio-review/progress/${currentBookId}/${currentChapterNum}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        reviewed_ids: Array.from(reviewedSet)
+                    })
+                });
+                
+                const data = await resp.json();
+                if (data.success) {
+                    hasUnsavedChanges = false;
+                    updateSaveStatus('saved');
+                    showToast('✓ 进度已保存');
+                } else {
+                    updateSaveStatus('error');
+                    showToast('保存失败', true);
+                }
+            } catch (e) {
+                updateSaveStatus('error');
+                showToast('保存失败: ' + e.message, true);
+            }
+        }
+        
+        function autoSave() {
+            if (hasUnsavedChanges && currentBookId && currentChapterNum) {
+                saveReviewProgress();
+            }
+        }
+        
+        function updateSaveStatus(status) {
+            const el = document.getElementById('saveStatus');
+            switch (status) {
+                case 'saving':
+                    el.textContent = '保存中...';
+                    el.className = 'save-status saving';
+                    break;
+                case 'saved':
+                    el.textContent = '✓ 已保存';
+                    el.className = 'save-status saved';
+                    break;
+                case 'error':
+                    el.textContent = '✗ 保存失败';
+                    el.className = 'save-status error';
+                    break;
+                case 'unsaved':
+                    el.textContent = '● 有未保存更改';
+                    el.className = 'save-status saving';
+                    break;
+                default:
+                    el.textContent = '就绪';
+                    el.className = 'save-status';
+            }
+        }
+        
+        // ========== 渲染 ==========
+        function renderSentences() {
+            const container = document.getElementById('sentenceList');
+
+            if (!sentences.length) {
+                container.innerHTML = '<p style="color:var(--text-secondary);text-align:center;padding:40px;">该章节没有句子</p>';
+                updateFilterCount();
+                return;
+            }
+
+            // 应用筛选
+            const filtered = getFilteredSentences();
+            updateFilterCount();
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<p style="color:var(--text-secondary);text-align:center;padding:40px;">没有符合筛选条件的句子</p>';
+                return;
+            }
+
+            container.innerHTML = filtered.map((s) => {
+                // 找到原始索引
+                const idx = sentences.findIndex(sent => sent.id === s.id);
+                const hasSlice = s.has_slice;
+                const hasSliceDg = s.has_slice_dg;  // Deepgram 切割版
+                const hasManual = s.has_manual;
+                const hasTTS = s.has_tts;
+                const hasAudio = hasSlice || hasSliceDg || hasManual || hasTTS || s.audio_generated;
+                const isReviewed = reviewedSet.has(s.id);
+                const currentSource = s.audio_source || (s.audio_generated ? 'legacy' : null);
+                const hasIssue = s.audio_issue;
+                const issueBadge = hasIssue ? `<span class="issue-badge">⚠️ ${s.audio_issue_note || '有问题'}</span>` : '';
+
+                return `
+                    <div class="sentence-item ${isReviewed ? 'reviewed' : ''} ${!hasAudio ? 'no-audio' : ''} ${hasIssue ? 'has-issue' : ''}"
+                         data-id="${s.id}">
+                        <div class="sentence-index">
+                            <input type="checkbox" class="slicer-checkbox" data-idx="${idx}"
+                                   onchange="updateSlicerSelection()" title="选择用于精细切割">
+                            P${s.paragraph_num}
+                        </div>
+                        <div class="sentence-content">
+                            <div class="sentence-text">${escapeHtml(s.original_text).replace(/\n/g, '<br>')}${issueBadge}</div>
+                            <div class="sentence-meta">
+                                <span>P${s.paragraph_num}S${s.sentence_num}</span>
+                            </div>
+                            <!-- 四版本音频控制 -->
+                            <div class="audio-versions">
+                                <div class="audio-version ${hasSlice ? '' : 'disabled'} ${currentSource === 'slice' ? 'active' : ''}">
+                                    <span class="version-label">🖥️ 本地</span>
+                                    <button class="btn btn-sm ${hasSlice ? 'btn-secondary' : ''}"
+                                            onclick="playVersion(${s.id}, 'slice')"
+                                            ${!hasSlice ? 'disabled' : ''}>
+                                        ▶
+                                    </button>
+                                    <button class="btn btn-sm ${currentSource === 'slice' ? 'btn-success' : 'btn-secondary'}"
+                                            onclick="switchSource(${s.id}, 'slice')"
+                                            ${!hasSlice ? 'disabled' : ''}>
+                                        ${currentSource === 'slice' ? '✓' : '用'}
+                                    </button>
+                                </div>
+                                <div class="audio-version ${hasSliceDg ? '' : 'disabled'} ${currentSource === 'slice_dg' ? 'active' : ''}">
+                                    <span class="version-label">☁️ 云端</span>
+                                    <button class="btn btn-sm ${hasSliceDg ? 'btn-secondary' : ''}"
+                                            onclick="playVersion(${s.id}, 'slice_dg')"
+                                            ${!hasSliceDg ? 'disabled' : ''}>
+                                        ▶
+                                    </button>
+                                    <button class="btn btn-sm ${currentSource === 'slice_dg' ? 'btn-success' : 'btn-secondary'}"
+                                            onclick="switchSource(${s.id}, 'slice_dg')"
+                                            ${!hasSliceDg ? 'disabled' : ''}>
+                                        ${currentSource === 'slice_dg' ? '✓' : '用'}
+                                    </button>
+                                </div>
+                                <div class="audio-version ${hasManual ? '' : 'disabled'} ${currentSource === 'manual' ? 'active' : ''}">
+                                    <span class="version-label">✂️ 精切</span>
+                                    <button class="btn btn-sm ${hasManual ? 'btn-secondary' : ''}"
+                                            onclick="playVersion(${s.id}, 'manual')"
+                                            ${!hasManual ? 'disabled' : ''}>
+                                        ▶
+                                    </button>
+                                    <button class="btn btn-sm ${currentSource === 'manual' ? 'btn-success' : 'btn-secondary'}"
+                                            onclick="switchSource(${s.id}, 'manual')"
+                                            ${!hasManual ? 'disabled' : ''}>
+                                        ${currentSource === 'manual' ? '✓' : '用'}
+                                    </button>
+                                </div>
+                                <div class="audio-version ${hasTTS ? '' : 'disabled'} ${currentSource === 'tts' ? 'active' : ''}">
+                                    <span class="version-label">🔊 TTS</span>
+                                    <button class="btn btn-sm ${hasTTS ? 'btn-secondary' : ''}"
+                                            onclick="playVersion(${s.id}, 'tts')"
+                                            ${!hasTTS ? 'disabled' : ''}>
+                                        ▶
+                                    </button>
+                                    <button class="btn btn-sm ${currentSource === 'tts' ? 'btn-success' : 'btn-secondary'}"
+                                            onclick="switchSource(${s.id}, 'tts')"
+                                            ${!hasTTS ? 'disabled' : ''}>
+                                        ${currentSource === 'tts' ? '✓' : '用'}
+                                    </button>
+                                    <button class="btn btn-sm btn-secondary" onclick="regenerateTTS(${s.id})" title="重新生成TTS">
+                                        🔄
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="sentence-actions">
+                            <button class="btn btn-sm ${hasIssue ? 'btn-issue' : 'btn-secondary'}"
+                                    onclick="toggleIssue(${s.id})"
+                                    title="${hasIssue ? '取消问题标记' : '标记音频问题'}">
+                                ${hasIssue ? '⚠️' : '🔍'}
+                            </button>
+                            <div class="review-status">
+                                <input type="checkbox" class="review-checkbox"
+                                       ${isReviewed ? 'checked' : ''}
+                                       onchange="toggleReviewed(${s.id}, this.checked)"
+                                       title="标记为已审核">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function updateStats() {
+            const total = sentences.length;
+            const hasSlice = sentences.filter(s => s.has_slice).length;
+            const hasManual = sentences.filter(s => s.has_manual).length;
+            const hasTTS = sentences.filter(s => s.has_tts).length;
+            const hasAny = sentences.filter(s => s.has_slice || s.has_slice_dg || s.has_manual || s.has_tts || s.audio_generated).length;
+            const noAudio = total - hasAny;
+            const issues = sentences.filter(s => s.audio_issue).length;
+            const reviewed = reviewedSet.size;
+
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statHasAudio').textContent = hasAny;
+            document.getElementById('statNoAudio').textContent = noAudio;
+            document.getElementById('statIssues').textContent = issues;
+            document.getElementById('statReviewed').textContent = reviewed;
+
+            const progress = total > 0 ? (reviewed / total * 100) : 0;
+            document.getElementById('progressFill').style.width = progress + '%';
+
+            // 更新筛选按钮上的计数
+            updateFilterCount();
+        }
+
+        // 筛选功能
+        function setFilter(filter) {
+            currentFilter = filter;
+            // 更新按钮状态
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === filter);
+            });
+            renderSentences();
+        }
+
+        function updateFilterCount() {
+            const filtered = getFilteredSentences();
+            document.getElementById('filterCount').textContent = filtered.length;
+        }
+
+        function getFilteredSentences() {
+            return sentences.filter((s, idx) => {
+                const hasAudio = s.has_slice || s.has_slice_dg || s.has_manual || s.has_tts || s.audio_generated;
+                const isReviewed = reviewedSet.has(s.id);
+                const hasIssue = s.audio_issue;
+
+                switch (currentFilter) {
+                    case 'no-audio':
+                        return !hasAudio;
+                    case 'has-audio':
+                        return hasAudio;
+                    case 'issues':
+                        return hasIssue;
+                    case 'unreviewed':
+                        return !isReviewed;
+                    case 'all':
+                    default:
+                        return true;
+                }
+            });
+        }
+        
+        function updateChapterStatus(audioReady) {
+            const statusEl = document.getElementById('chapterStatus');
+            const btnEl = document.getElementById('btnMarkReady');
+            
+            if (audioReady) {
+                statusEl.textContent = '✓ 已完成';
+                statusEl.className = 'status-badge success';
+                btnEl.textContent = '✗ 取消完成标记';
+                btnEl.className = 'btn btn-danger';
+            } else {
+                statusEl.textContent = '审核中';
+                statusEl.className = 'status-badge warning';
+                btnEl.textContent = '✓ 标记章节已完成';
+                btnEl.className = 'btn btn-success';
+            }
+        }
+        
+        // ========== 音频操作 ==========
+        async function playSentence(sentenceId) {
+            const btn = document.getElementById(`playBtn_${sentenceId}`);
+            
+            // 停止当前播放
+            if (currentlyPlaying) {
+                audio.pause();
+                const prevBtn = document.getElementById(`playBtn_${currentlyPlaying}`);
+                if (prevBtn) {
+                    prevBtn.classList.remove('playing');
+                    prevBtn.innerHTML = '▶';
+                }
+            }
+            
+            // 如果点击同一个，就停止
+            if (currentlyPlaying === sentenceId) {
+                currentlyPlaying = null;
+                return;
+            }
+            
+            currentlyPlaying = sentenceId;
+            if (btn) {
+                btn.classList.add('playing');
+                btn.innerHTML = '⏸';
+            }
+            
+            try {
+                audio.src = `${API_BASE}/tts/audio/${sentenceId}`;
+                await audio.play();
+            } catch (e) {
+                console.error('Play failed:', e);
+                showToast('播放失败', true);
+            }
+        }
+        
+        // 播放指定版本的音频
+        async function playVersion(sentenceId, source) {
+            // 停止当前播放
+            if (currentlyPlaying) {
+                audio.pause();
+            }
+            
+            currentlyPlaying = sentenceId;
+            
+            try {
+                // 添加时间戳绕过浏览器缓存
+                audio.src = `${API_BASE}/audio-review/audio/${source}/${sentenceId}?t=${Date.now()}`;
+                await audio.play();
+            } catch (e) {
+                console.error('Play failed:', e);
+                showToast('播放失败: ' + e.message, true);
+            }
+        }
+        
+        // 切换音频版本
+        async function switchSource(sentenceId, source) {
+            const sourceLabels = {
+                'slice': '原始切割版',
+                'manual': '精细切割版',
+                'tts': 'TTS版'
+            };
+            try {
+                const resp = await fetch(`${API_BASE}/audio-review/switch-source/${sentenceId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ source: source })
+                });
+                
+                const data = await resp.json();
+                
+                if (resp.ok && data.success) {
+                    showToast(`✓ 已切换到${sourceLabels[source] || source}`);
+                    // 更新本地数据
+                    const sentence = sentences.find(s => s.id === sentenceId);
+                    if (sentence) {
+                        sentence.audio_source = source;
+                        // 通知 Checker 页面音频源变化
+                        audioChannel.postMessage({
+                            type: 'audio-mark-changed',
+                            sentenceId: sentenceId,
+                            bookId: currentBookId,
+                            chapterNum: currentChapterNum,
+                            audioSource: source,
+                            audioIssue: sentence.audio_issue || false
+                        });
+                    }
+                    renderSentences();
+                } else {
+                    showToast(data.detail || '切换失败', true);
+                }
+            } catch (e) {
+                showToast('切换失败: ' + e.message, true);
+            }
+        }
+        
+        audio.addEventListener('ended', () => {
+            if (currentlyPlaying) {
+                const btn = document.getElementById(`playBtn_${currentlyPlaying}`);
+                if (btn) {
+                    btn.classList.remove('playing');
+                    btn.innerHTML = '▶';
+                }
+                currentlyPlaying = null;
+            }
+        });
+        
+        async function regenerateTTS(sentenceId) {
+            const sentence = sentences.find(s => s.id === sentenceId);
+            if (!sentence) return;
+            
+            if (!confirm(`确定要用 TTS 重新生成这句话的音频吗？\n\n"${sentence.original_text.substring(0, 50)}..."`)) {
+                return;
+            }
+            
+            showToast('正在生成...');
+            
+            try {
+                const resp = await fetch(`${API_BASE}/audio-review/regenerate-tts/${sentenceId}`, {
+                    method: 'POST'
+                });
+                
+                const data = await resp.json();
+                if (data.success) {
+                    showToast('✓ TTS 生成成功');
+                    // 更新本地数据 - 包括三版本字段
+                    sentence.audio_generated = true;
+                    sentence.audio_filename = data.filename;
+                    sentence.audio_tts_filename = data.filename;
+                    sentence.has_tts = true;
+                    renderSentences();
+                    updateStats();
+                } else {
+                    showToast('生成失败: ' + (data.error || ''), true);
+                }
+            } catch (e) {
+                showToast('生成失败: ' + e.message, true);
+            }
+        }
+        
+        async function regenerateAllTTS() {
+            const noAudioCount = sentences.filter(s => !s.audio_generated).length;
+            
+            if (!confirm(`确定要为所有 ${sentences.length} 句话用 TTS 生成音频吗？\n\n这会覆盖已有的切割音频，并可能消耗大量 ElevenLabs 额度。\n\n当前无音频: ${noAudioCount} 句`)) {
+                return;
+            }
+            
+            showToast('正在批量生成，请稍候...');
+            
+            try {
+                const resp = await fetch(`${API_BASE}/audio-review/regenerate-all-tts/${currentBookId}/${currentChapterNum}`, {
+                    method: 'POST'
+                });
+                
+                const data = await resp.json();
+                if (data.success) {
+                    showToast(`✓ 已生成 ${data.generated} 句音频`);
+                    await loadSentences();  // 重新加载
+                } else {
+                    showToast('生成失败: ' + (data.error || ''), true);
+                }
+            } catch (e) {
+                showToast('生成失败: ' + e.message, true);
+            }
+        }
+        
+        // ========== 审核操作 ==========
+        function toggleReviewed(sentenceId, checked) {
+            if (checked) {
+                reviewedSet.add(sentenceId);
+            } else {
+                reviewedSet.delete(sentenceId);
+            }
+
+            hasUnsavedChanges = true;
+            updateSaveStatus('unsaved');
+            updateStats();
+
+            // 更新样式
+            const item = document.querySelector(`.sentence-item[data-id="${sentenceId}"]`);
+            if (item) {
+                item.classList.toggle('reviewed', checked);
+            }
+        }
+
+        // 标记/取消音频问题
+        async function toggleIssue(sentenceId) {
+            const sentence = sentences.find(s => s.id === sentenceId);
+            if (!sentence) return;
+
+            const hasIssue = sentence.audio_issue;
+
+            // 如果要标记问题，询问备注
+            let note = null;
+            if (!hasIssue) {
+                note = prompt('请输入问题说明（可选）：', '');
+                if (note === null) return; // 用户取消
+            }
+
+            try {
+                const resp = await fetch(`${API_BASE}/audio-review/mark-issue/${sentenceId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        has_issue: !hasIssue,
+                        note: note || null
+                    })
+                });
+
+                if (!resp.ok) {
+                    const err = await resp.json();
+                    throw new Error(err.detail || '操作失败');
+                }
+
+                const data = await resp.json();
+
+                // 更新本地状态
+                sentence.audio_issue = data.audio_issue;
+                sentence.audio_issue_note = data.audio_issue_note;
+
+                // 通知 Checker 页面音频问题状态变化
+                audioChannel.postMessage({
+                    type: 'audio-mark-changed',
+                    sentenceId: sentenceId,
+                    bookId: currentBookId,
+                    chapterNum: currentChapterNum,
+                    audioSource: sentence.audio_source || '',
+                    audioIssue: data.audio_issue
+                });
+
+                // 重新渲染
+                renderSentences();
+                updateStats();
+                showToast(data.audio_issue ? '已标记问题' : '已取消标记');
+            } catch (e) {
+                showToast('操作失败: ' + e.message, true);
+            }
+        }
+        
+        function markAllReviewed() {
+            sentences.forEach(s => {
+                if (s.audio_generated) {
+                    reviewedSet.add(s.id);
+                }
+            });
+            
+            hasUnsavedChanges = true;
+            updateSaveStatus('unsaved');
+            renderSentences();
+            updateStats();
+            showToast('已标记所有有音频的句子为已审核');
+        }
+        
+        async function markChapterReady() {
+            // 检查当前状态
+            const statusEl = document.getElementById('chapterStatus');
+            const isCurrentlyReady = statusEl.textContent.includes('已完成');
+            
+            if (!isCurrentlyReady) {
+                // 检查是否所有句子都有音频
+                const noAudioCount = sentences.filter(s => !s.audio_generated).length;
+                if (noAudioCount > 0) {
+                    if (!confirm(`还有 ${noAudioCount} 句话没有音频，确定要标记为已完成吗？\n\n孩子将无法听到这些句子。`)) {
+                        return;
+                    }
+                }
+            }
+            
+            // 先保存审核进度
+            await saveReviewProgress();
+            
+            try {
+                const resp = await fetch(`${API_BASE}/audio-review/mark-ready/${currentBookId}/${currentChapterNum}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ready: !isCurrentlyReady })
+                });
+                
+                const data = await resp.json();
+                if (data.success) {
+                    updateChapterStatus(!isCurrentlyReady);
+                    showToast(isCurrentlyReady ? '已取消完成标记' : '✓ 章节已标记为完成，孩子现在可以看到了');
+                } else {
+                    showToast('操作失败', true);
+                }
+            } catch (e) {
+                showToast('操作失败: ' + e.message, true);
+            }
+        }
+        
+        // ========== 工具函数 ==========
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        
+        function showToast(msg, isError) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = 'toast show' + (isError ? ' error' : ' success');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+        
+        // ========== 精细切割工具 ==========
+        let slicerAudio = null;
+        let slicerDuration = 0;
+        let slicerPlaying = false;
+        let selectedIndices = [];
+        let mergedAudioUrl = null;
+        let previewInterval = null;
+        let slicerSourceType = 'merged'; // 'merged' | 'chapter' - 标记音频来源
+        let lastCursorUpdate = 0; // 节流用
+        let inputFocused = false; // 输入框是否获得焦点
+        
+        // 输入框焦点管理
+        document.addEventListener('focusin', (e) => {
+            if (e.target.id === 'startMarker' || e.target.id === 'endMarker') {
+                inputFocused = true;
+            }
+        });
+        document.addEventListener('focusout', (e) => {
+            if (e.target.id === 'startMarker' || e.target.id === 'endMarker') {
+                inputFocused = false;
+                updateMarkers();
+            }
+        });
+        
+        // 防抖函数
+        let markerUpdateTimer = null;
+        function debouncedUpdateMarkers() {
+            if (markerUpdateTimer) clearTimeout(markerUpdateTimer);
+            markerUpdateTimer = setTimeout(updateMarkers, 300);
+        }
+        
+        function openSlicerTool() {
+            document.getElementById('slicerTool').classList.add('show');
+            document.body.classList.add('slicer-open');
+            updateSlicerSelection();
+            // 启用快捷键
+            document.addEventListener('keydown', slicerKeyHandler);
+        }
+        
+        function closeSlicerTool() {
+            document.getElementById('slicerTool').classList.remove('show');
+            document.body.classList.remove('slicer-open');
+            if (slicerAudio) {
+                slicerAudio.pause();
+                slicerAudio = null;
+            }
+            if (mergedAudioUrl) {
+                URL.revokeObjectURL(mergedAudioUrl);
+                mergedAudioUrl = null;
+            }
+            if (previewInterval) {
+                clearInterval(previewInterval);
+                previewInterval = null;
+            }
+            // 移除快捷键监听
+            document.removeEventListener('keydown', slicerKeyHandler);
+        }
+        
+        // 快捷键处理
+        function slicerKeyHandler(e) {
+            // 如果在输入框中，不处理快捷键
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+            
+            switch(e.key) {
+                case ' ': // 空格 - 播放/暂停
+                    e.preventDefault();
+                    slicerPlay();
+                    break;
+                case '[': // 设为起点
+                    e.preventDefault();
+                    setStartMarker();
+                    showToast(`起点: ${slicerAudio?.currentTime?.toFixed(2) || 0}s`);
+                    break;
+                case ']': // 设为终点
+                    e.preventDefault();
+                    setEndMarker();
+                    showToast(`终点: ${slicerAudio?.currentTime?.toFixed(2) || 0}s`);
+                    break;
+                case 'ArrowLeft': // 后退 0.05s
+                    e.preventDefault();
+                    adjustTime(-0.05);
+                    break;
+                case 'ArrowRight': // 前进 0.05s
+                    e.preventDefault();
+                    adjustTime(0.05);
+                    break;
+                case 'p':
+                case 'P': // 预览选区
+                    e.preventDefault();
+                    previewSelection();
+                    break;
+            }
+        }
+        
+        // 微调时间
+        function adjustTime(delta) {
+            if (!slicerAudio) return;
+            const newTime = Math.max(0, Math.min(slicerDuration, slicerAudio.currentTime + delta));
+            slicerAudio.currentTime = newTime;
+            document.getElementById('currentTimeDisplay').textContent = newTime.toFixed(2);
+            updateCursor();
+        }
+        
+        function updateCursor() {
+            if (!slicerAudio || !slicerDuration) return;
+            if (inputFocused) return; // 输入时不更新
+            
+            // 节流：最多每100ms更新一次
+            const now = Date.now();
+            if (now - lastCursorUpdate < 100) return;
+            lastCursorUpdate = now;
+            
+            const progress = slicerAudio.currentTime / slicerDuration * 100;
+            document.getElementById('timelineCursor').style.left = progress + '%';
+        }
+        
+        function updateSlicerSelection() {
+            const checkboxes = document.querySelectorAll('.slicer-checkbox:checked');
+            selectedIndices = Array.from(checkboxes).map(cb => parseInt(cb.dataset.idx));
+            selectedIndices.sort((a, b) => a - b);
+            
+            const listEl = document.getElementById('selectedSentencesList');
+            
+            if (selectedIndices.length === 0) {
+                listEl.innerHTML = '<div style="color:var(--text-secondary);text-align:center;padding:10px;">请在上方勾选要合并的句子</div>';
+                return;
+            }
+            
+            listEl.innerHTML = selectedIndices.map(idx => {
+                const s = sentences[idx];
+                const hasSlice = s.has_slice;
+                // 精细切割工具只使用原始切割版
+                return `
+                    <div class="selected-sentence-item">
+                        <span class="selected-sentence-num">P${s.paragraph_num}</span>
+                        <span class="selected-sentence-text">${escapeHtml(s.original_text).replace(/\n/g, '<br>')}</span>
+                        <span style="color:${hasSlice ? 'var(--success)' : 'var(--danger)'}; font-size:0.8em;">
+                            ${hasSlice ? '✓ 有原始' : '✗ 无原始'}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+            
+            // 更新保存目标下拉框
+            const selectEl = document.getElementById('saveTargetSelect');
+            selectEl.innerHTML = selectedIndices.map(idx => {
+                const s = sentences[idx];
+                return `<option value="${s.id}">P${s.paragraph_num}: ${s.original_text.substring(0, 30)}...</option>`;
+            }).join('');
+        }
+        
+        function clearSelection() {
+            document.querySelectorAll('.slicer-checkbox').forEach(cb => cb.checked = false);
+            updateSlicerSelection();
+            document.getElementById('timelineContainer').style.display = 'none';
+            document.getElementById('slicerActions').style.display = 'none';
+        }
+        
+        async function mergeAndLoad() {
+            if (selectedIndices.length === 0) {
+                showToast('请先选择要合并的句子', true);
+                return;
+            }
+            
+            // 检查是否都有原始切割版音频
+            const sentenceIds = selectedIndices.map(idx => sentences[idx].id);
+            const noSlice = selectedIndices.filter(idx => !sentences[idx].has_slice);
+            
+            if (noSlice.length > 0) {
+                showToast(`句子 #${noSlice.map(i => i+1).join(', #')} 没有原始切割版音频`, true);
+                return;
+            }
+            
+            showToast('正在合并原始音频...');
+            
+            try {
+                const resp = await fetch(`${API_BASE}/audio-review/merge-audio`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sentence_ids: sentenceIds })
+                });
+                
+                if (!resp.ok) {
+                    const err = await resp.json();
+                    throw new Error(err.detail || '合并失败');
+                }
+                
+                const blob = await resp.blob();
+                
+                if (mergedAudioUrl) {
+                    URL.revokeObjectURL(mergedAudioUrl);
+                }
+                mergedAudioUrl = URL.createObjectURL(blob);
+                
+                // 创建音频对象
+                if (slicerAudio) {
+                    slicerAudio.pause();
+                }
+                slicerAudio = new Audio(mergedAudioUrl);
+                
+                slicerAudio.addEventListener('loadedmetadata', () => {
+                    slicerDuration = slicerAudio.duration;
+                    document.getElementById('totalTimeDisplay').textContent = slicerDuration.toFixed(2);
+                    document.getElementById('endMarker').value = slicerDuration.toFixed(2);
+                    document.getElementById('startMarker').value = '0.00';
+                    document.getElementById('timelineEndLabel').textContent = slicerDuration.toFixed(2) + 's';
+                    document.getElementById('timelineMidLabel').textContent = (slicerDuration/2).toFixed(2) + 's';
+                    updateMarkers();
+                    updateSelectionDuration();
+                });
+                
+                slicerAudio.addEventListener('timeupdate', () => {
+                    updateCursor();
+                    document.getElementById('currentTimeDisplay').textContent = slicerAudio.currentTime.toFixed(2);
+                });
+                
+                slicerAudio.addEventListener('ended', () => {
+                    slicerPlaying = false;
+                    document.getElementById('slicerPlayBtn').textContent = '▶';
+                });
+                
+                // 显示时间轴
+                document.getElementById('timelineContainer').style.display = 'block';
+                document.getElementById('slicerActions').style.display = 'flex';
+                
+                // 设置时间轴点击事件
+                const slider = document.getElementById('timelineSlider');
+                slider.onclick = (e) => {
+                    const rect = slider.getBoundingClientRect();
+                    const percent = (e.clientX - rect.left) / rect.width;
+                    const time = percent * slicerDuration;
+                    slicerAudio.currentTime = time;
+                    document.getElementById('currentTimeDisplay').textContent = time.toFixed(2);
+                };
+                
+                showToast(`✓ 已加载 ${slicerDuration.toFixed(2)}s 音频，用快捷键操作`);
+                document.getElementById('audioSourceLabel').textContent = '来源: 合并选中句子';
+                slicerSourceType = 'merged';
+                
+            } catch (e) {
+                showToast('合并失败: ' + e.message, true);
+            }
+        }
+        
+        // ========== 加载章节原始音频 ==========
+        async function loadChapterAudio() {
+            if (selectedIndices.length === 0) {
+                showToast('请先选择一个句子', true);
+                return;
+            }
+            
+            // 取第一个选中的句子
+            const firstIdx = selectedIndices[0];
+            const targetSentence = sentences[firstIdx];
+            
+            // 检查章节是否有原始音频
+            showToast('正在加载章节原始音频...');
+            
+            try {
+                // 检查章节音频信息
+                const infoResp = await fetch(`${API_BASE}/audio-review/chapter-audio-info/${currentChapterId}`);
+                const info = await infoResp.json();
+                
+                if (!info.has_source_audio) {
+                    // 没有设置原始音频，提示用户设置
+                    const files = await listChapterAudioFiles();
+                    if (files.length === 0) {
+                        showToast('音频目录中没有找到章节音频文件', true);
+                        return;
+                    }
+                    
+                    const selected = await selectChapterAudioFile(files);
+                    if (!selected) return;
+                    
+                    // 设置章节音频（传递完整路径）
+                    const setResp = await fetch(`${API_BASE}/audio-review/set-chapter-audio/${currentChapterId}?filename=${encodeURIComponent(selected.path)}`, {
+                        method: 'POST'
+                    });
+                    if (!setResp.ok) {
+                        showToast('设置章节音频失败', true);
+                        return;
+                    }
+                    showToast('✓ 已设置章节原始音频');
+                }
+                
+                // 获取句子位置估算
+                const posResp = await fetch(`${API_BASE}/audio-review/estimate-position/${targetSentence.id}`);
+                const pos = await posResp.json();
+                
+                // 加载章节音频
+                const audioResp = await fetch(`${API_BASE}/audio-review/chapter-audio/${currentChapterId}`);
+                if (!audioResp.ok) {
+                    throw new Error('加载章节音频失败');
+                }
+                
+                const blob = await audioResp.blob();
+                
+                if (mergedAudioUrl) {
+                    URL.revokeObjectURL(mergedAudioUrl);
+                }
+                mergedAudioUrl = URL.createObjectURL(blob);
+                
+                // 创建音频对象
+                if (slicerAudio) {
+                    slicerAudio.pause();
+                }
+                slicerAudio = new Audio(mergedAudioUrl);
+                
+                slicerAudio.addEventListener('loadedmetadata', () => {
+                    slicerDuration = slicerAudio.duration;
+                    document.getElementById('totalTimeDisplay').textContent = slicerDuration.toFixed(2);
+                    document.getElementById('timelineEndLabel').textContent = slicerDuration.toFixed(2) + 's';
+                    document.getElementById('timelineMidLabel').textContent = (slicerDuration/2).toFixed(2) + 's';
+                    
+                    // 根据估算位置设置起点终点
+                    const estStart = Math.max(0, pos.estimated_start - 0.5); // 提前0.5秒
+                    const estEnd = Math.min(slicerDuration, pos.estimated_end + 0.5); // 延后0.5秒
+
+                    document.getElementById('startMarker').value = estStart.toFixed(2);
+                    document.getElementById('endMarker').value = estEnd.toFixed(2);
+
+                    // 跳转到估算起点位置
+                    slicerAudio.currentTime = estStart;
+
+                    updateMarkers();
+                    updateSelectionDuration();
+
+                    // 根据时长来源显示不同提示
+                    let durationHint = '';
+                    if (pos.duration_source === 'text_estimate' || pos.duration_source === 'neighbor_estimate') {
+                        durationHint = ' ⚠️ 估算位置，请手动调整';
+                        if (pos.prev_audio_sentence && pos.next_audio_sentence) {
+                            durationHint += ` (参考: P${pos.prev_audio_sentence.paragraph_num} 后 ~ P${pos.next_audio_sentence.paragraph_num} 前)`;
+                        }
+                    }
+                    showToast(`✓ 章节音频已加载，估算: ${pos.estimated_start.toFixed(1)}s - ${pos.estimated_end.toFixed(1)}s${durationHint}`, false, 5000);
+                });
+                
+                slicerAudio.addEventListener('timeupdate', () => {
+                    updateCursor();
+                    document.getElementById('currentTimeDisplay').textContent = slicerAudio.currentTime.toFixed(2);
+                });
+                
+                slicerAudio.addEventListener('ended', () => {
+                    slicerPlaying = false;
+                    document.getElementById('slicerPlayBtn').textContent = '▶';
+                });
+                
+                // 显示时间轴
+                document.getElementById('timelineContainer').style.display = 'block';
+                document.getElementById('slicerActions').style.display = 'flex';
+                document.getElementById('audioSourceLabel').textContent = '📚 来源: 章节原始音频';
+                slicerSourceType = 'chapter';
+                
+                // 设置时间轴点击事件
+                const slider = document.getElementById('timelineSlider');
+                slider.onclick = (e) => {
+                    const rect = slider.getBoundingClientRect();
+                    const percent = (e.clientX - rect.left) / rect.width;
+                    const time = percent * slicerDuration;
+                    slicerAudio.currentTime = time;
+                    document.getElementById('currentTimeDisplay').textContent = time.toFixed(2);
+                };
+                
+            } catch (e) {
+                showToast('加载失败: ' + e.message, true);
+            }
+        }
+        
+        async function listChapterAudioFiles() {
+            try {
+                const resp = await fetch(`${API_BASE}/audio-review/list-audio-files`);
+                const data = await resp.json();
+                return data.files || [];
+            } catch (e) {
+                return [];
+            }
+        }
+        
+        async function selectChapterAudioFile(files) {
+            return new Promise((resolve) => {
+                const modal = document.createElement('div');
+                modal.style.cssText = `
+                    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+                    background: rgba(0,0,0,0.8); z-index: 10000;
+                    display: flex; justify-content: center; align-items: center;
+                `;
+                
+                const content = document.createElement('div');
+                content.style.cssText = `
+                    background: var(--bg-secondary); padding: 20px; border-radius: 8px;
+                    max-width: 500px; max-height: 80vh; overflow-y: auto;
+                `;
+                
+                content.innerHTML = `
+                    <h3 style="margin-bottom:15px;">📚 选择章节原始音频</h3>
+                    <p style="color:var(--text-secondary);margin-bottom:15px;font-size:0.9em;">
+                        请选择第 ${currentChapterNum} 章的原始音频文件：
+                    </p>
+                    <div style="max-height:300px;overflow-y:auto;">
+                        ${files.map((f, i) => `
+                            <div class="audio-file-option" data-idx="${i}" 
+                                 style="padding:10px;margin:5px 0;background:var(--bg-tertiary);
+                                        border-radius:4px;cursor:pointer;">
+                                <strong>${f.name}</strong>
+                                <span style="color:var(--text-secondary);margin-left:10px;">${f.size_mb} MB</span>
+                                <span style="color:var(--accent);margin-left:5px;font-size:0.8em;">[${f.dir}]</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div style="margin-top:15px;text-align:right;">
+                        <button class="btn btn-secondary" onclick="this.closest('div').parentNode.remove()">取消</button>
+                    </div>
+                `;
+                
+                modal.appendChild(content);
+                document.body.appendChild(modal);
+                
+                // 点击选择文件
+                content.querySelectorAll('.audio-file-option').forEach(el => {
+                    el.addEventListener('click', () => {
+                        const idx = parseInt(el.dataset.idx);
+                        modal.remove();
+                        resolve(files[idx]); // 返回完整文件对象
+                    });
+                    el.addEventListener('mouseenter', () => {
+                        el.style.background = 'var(--accent)';
+                    });
+                    el.addEventListener('mouseleave', () => {
+                        el.style.background = 'var(--bg-tertiary)';
+                    });
+                });
+                
+                // 点击背景关闭
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        modal.remove();
+                        resolve(null);
+                    }
+                });
+            });
+        }
+        
+        function slicerPlay() {
+            if (!slicerAudio) return;
+            
+            if (slicerPlaying) {
+                slicerAudio.pause();
+                slicerPlaying = false;
+                document.getElementById('slicerPlayBtn').textContent = '▶';
+            } else {
+                slicerAudio.play();
+                slicerPlaying = true;
+                document.getElementById('slicerPlayBtn').textContent = '⏸';
+            }
+        }
+        
+        function slicerStop() {
+            if (!slicerAudio) return;
+            slicerAudio.pause();
+            slicerAudio.currentTime = 0;
+            slicerPlaying = false;
+            document.getElementById('slicerPlayBtn').textContent = '▶';
+        }
+        
+        function setStartMarker() {
+            if (!slicerAudio) return;
+            document.getElementById('startMarker').value = slicerAudio.currentTime.toFixed(2);
+            updateMarkers();
+            updateSelectionDuration();
+        }
+        
+        function setEndMarker() {
+            if (!slicerAudio) return;
+            document.getElementById('endMarker').value = slicerAudio.currentTime.toFixed(2);
+            updateMarkers();
+            updateSelectionDuration();
+        }
+        
+        function updateMarkers() {
+            const start = parseFloat(document.getElementById('startMarker').value) || 0;
+            const end = parseFloat(document.getElementById('endMarker').value) || slicerDuration;
+            
+            if (slicerDuration > 0) {
+                const startPercent = (start / slicerDuration) * 100;
+                const endPercent = (end / slicerDuration) * 100;
+                
+                const selection = document.getElementById('timelineSelection');
+                selection.style.left = startPercent + '%';
+                selection.style.width = (endPercent - startPercent) + '%';
+            }
+            updateSelectionDuration();
+        }
+        
+        function updateSelectionDuration() {
+            const start = parseFloat(document.getElementById('startMarker').value) || 0;
+            const end = parseFloat(document.getElementById('endMarker').value) || slicerDuration;
+            const duration = Math.max(0, end - start);
+            document.getElementById('selectionDuration').textContent = duration.toFixed(2);
+        }
+        
+        function previewSelection() {
+            if (!slicerAudio) return;
+            
+            const start = parseFloat(document.getElementById('startMarker').value) || 0;
+            const end = parseFloat(document.getElementById('endMarker').value) || slicerDuration;
+            
+            if (end <= start) {
+                showToast('终点必须大于起点', true);
+                return;
+            }
+            
+            // 清除之前的预览
+            if (previewInterval) {
+                clearInterval(previewInterval);
+            }
+            
+            slicerAudio.currentTime = start;
+            slicerAudio.play();
+            slicerPlaying = true;
+            document.getElementById('slicerPlayBtn').textContent = '⏸';
+            
+            // 到达终点时停止
+            previewInterval = setInterval(() => {
+                if (slicerAudio.currentTime >= end || !slicerPlaying) {
+                    slicerAudio.pause();
+                    slicerPlaying = false;
+                    document.getElementById('slicerPlayBtn').textContent = '▶';
+                    clearInterval(previewInterval);
+                    previewInterval = null;
+                }
+            }, 30);
+        }
+        
+        async function saveSlicedAudio() {
+            if (!slicerAudio) {
+                showToast('请先加载音频', true);
+                return;
+            }
+            
+            const start = parseFloat(document.getElementById('startMarker').value) || 0;
+            const end = parseFloat(document.getElementById('endMarker').value) || slicerDuration;
+            const targetSentenceId = document.getElementById('saveTargetSelect').value;
+            
+            if (end <= start) {
+                showToast('终点必须大于起点', true);
+                return;
+            }
+            
+            if (!targetSentenceId) {
+                showToast('请选择保存目标', true);
+                return;
+            }
+            
+            showToast('正在切割保存...');
+            
+            try {
+                let resp;
+                
+                if (slicerSourceType === 'chapter') {
+                    // 从章节原始音频切割
+                    resp = await fetch(`${API_BASE}/audio-review/slice-from-chapter`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            chapter_id: currentChapterId,
+                            target_sentence_id: parseInt(targetSentenceId),
+                            start_time: start,
+                            end_time: end
+                        })
+                    });
+                } else {
+                    // 从合并的句子音频切割
+                    const sentenceIds = selectedIndices.map(idx => sentences[idx].id);
+                    resp = await fetch(`${API_BASE}/audio-review/slice-and-save`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            sentence_ids: sentenceIds,
+                            start_time: start,
+                            end_time: end,
+                            target_sentence_id: parseInt(targetSentenceId)
+                        })
+                    });
+                }
+                
+                const data = await resp.json();
+                
+                if (resp.ok && data.success) {
+                    showToast(`✓ 已保存 ${data.duration}s 音频到句子`);
+
+                    // 通知 Checker 页面精切版本已保存
+                    audioChannel.postMessage({
+                        type: 'manual-audio-saved',
+                        sentenceId: parseInt(targetSentenceId),
+                        bookId: currentBookId,
+                        chapterNum: currentChapterNum,
+                        hasManual: true
+                    });
+
+                    // 刷新句子列表
+                    await loadSentences();
+                } else {
+                    showToast('保存失败: ' + (data.detail || data.error || '未知错误'), true);
+                }
+            } catch (e) {
+                showToast('保存失败: ' + e.message, true);
+            }
+        }
+        
+        // 初始化
+        init();
+    </script>
+</body>
+</html>

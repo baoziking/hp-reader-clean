@@ -1,0 +1,2843 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>分句校对 - HP Reader</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg-primary: #0f0f23;
+            --bg-secondary: #1a1a2e;
+            --bg-tertiary: #252540;
+            --text-primary: #e8e8e8;
+            --text-secondary: #a0a0a0;
+            --text-tertiary: #666;
+            --accent: #6366f1;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --border: #333355;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* 统一导航栏 */
+        .navbar {
+            background: var(--bg-secondary);
+            padding: 0 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 50px;
+            border-bottom: 1px solid var(--border);
+        }
+        .navbar-inner {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .navbar-brand {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: var(--text-primary);
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        .navbar-brand:hover { color: var(--accent); }
+        .nav-link {
+            padding: 8px 14px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .nav-link:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+        .nav-link.active { background: var(--accent); color: white; }
+
+        .page-toolbar {
+            background: rgba(255,255,255,0.05);
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+        .toolbar-controls { display: flex; align-items: center; gap: 10px; }
+        .header-stats { display: flex; gap: 10px; font-size: 0.85em; }
+        .prompt-select {
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 0.85em;
+            min-width: 150px;
+            cursor: pointer;
+        }
+        .prompt-select:hover { border-color: var(--accent); }
+        .prompt-select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(52,152,219,0.2); }
+        .stat { padding: 3px 10px; background: rgba(255,255,255,0.1); border-radius: 12px; }
+        .stat.sentences { color: #3498db; }
+        .stat.warnings { color: var(--warning); }
+        
+        select {
+            padding: 6px 10px;
+            background: #2a2a4a;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            color: var(--text-primary);
+            font-size: 0.85em;
+        }
+        
+        .btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8em;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-warning { background: var(--warning); color: white; }
+        .btn-danger { background: var(--error); color: white; }
+        .btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); }
+        .btn-accent { background: linear-gradient(135deg, #8b5cf6, #6366f1); color: white; }
+        .btn-accent:hover { background: linear-gradient(135deg, #7c3aed, #4f46e5); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-sm { padding: 4px 8px; font-size: 0.75em; }
+        
+        .control-bar {
+            padding: 10px 20px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .segment-modes { display: flex; gap: 6px; }
+        .segment-mode {
+            display: flex; align-items: center; gap: 4px; padding: 6px 10px;
+            background: var(--bg-tertiary); border: 2px solid var(--border);
+            border-radius: 5px; cursor: pointer; font-size: 0.8em;
+        }
+        .segment-mode:hover { border-color: var(--accent); }
+        .segment-mode.active { border-color: var(--accent); background: rgba(99, 102, 241, 0.15); }
+        .segment-mode input { display: none; }
+        
+        .warning-nav { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+        .warning-nav-btn { padding: 3px 8px; background: var(--warning); color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 0.75em; }
+        
+        /* 主容器 - 左右分栏 */
+        .main-container { display: flex; height: calc(100vh - 140px); }
+        .panel { flex: 1; display: flex; flex-direction: column; border-right: 1px solid var(--border); }
+        .panel:last-child { border-right: none; }
+        .panel-header {
+            padding: 8px 15px;
+            background: var(--bg-tertiary);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9em;
+        }
+        .panel-header.left { color: #9b59b6; }
+        .panel-header.right { color: #3498db; }
+        .panel-content { flex: 1; overflow-y: auto; padding: 10px; }
+        
+        /* 句子项 */
+        .sentence-item {
+            padding: 10px 12px;
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+            margin-bottom: 6px;
+            border-left: 3px solid var(--accent);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .sentence-item:hover { background: #2d2d50; }
+        .sentence-item.has-warning { border-left-color: var(--warning); background: rgba(245, 158, 11, 0.1); }
+        .sentence-item.selected { box-shadow: 0 0 0 2px var(--accent); }
+        /* 选中状态 - 红色背景与右侧高亮一致，绿色边框优先级最高 */
+        .sentence-item.active { 
+            background: rgba(239, 68, 68, 0.25) !important; 
+            border-left-color: var(--success) !important; 
+        }
+        
+        .sentence-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 0.8em; }
+        .sentence-num { font-weight: 600; color: var(--accent); }
+        .sentence-badges { margin-left: auto; }
+        /* 特殊内容类型样式 */
+        .sentence-item.content-song { border-left-color: #a78bfa; background: rgba(167, 139, 250, 0.1); }
+        .sentence-item.content-song .sentence-text { font-style: italic; color: #c4b5fd; white-space: pre-wrap; }
+        .sentence-item.content-letter { border-left-color: #fbbf24; background: rgba(251, 191, 36, 0.1); }
+        .sentence-item.content-letter .sentence-text { font-family: monospace; }
+        .sentence-item.content-poem { border-left-color: #34d399; background: rgba(52, 211, 153, 0.1); }
+        .sentence-item.content-poem .sentence-text { font-style: italic; color: #6ee7b7; }
+        .sentence-item.content-list { border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.1); }
+        .content-type-badge { font-size: 0.7em; padding: 1px 5px; border-radius: 3px; margin-left: 4px; }
+        .content-type-badge.song { background: rgba(167, 139, 250, 0.3); color: #c4b5fd; }
+        .content-type-badge.letter { background: rgba(251, 191, 36, 0.3); color: #fbbf24; }
+        .content-type-badge.poem { background: rgba(52, 211, 153, 0.3); color: #6ee7b7; }
+        .content-type-badge.list { background: rgba(96, 165, 250, 0.3); color: #60a5fa; }
+        .badge { font-size: 0.65em; padding: 1px 5px; border-radius: 6px; background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+        
+        .sentence-text { font-size: 0.9em; line-height: 1.6; font-family: Georgia, serif; white-space: pre-wrap; }
+        .sentence-warning { margin-top: 5px; padding: 5px 8px; background: rgba(245, 158, 11, 0.15); border-radius: 4px; font-size: 0.75em; color: var(--warning); }
+        .sentence-actions { display: none; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+        .sentence-item.active .sentence-actions { display: flex; }
+        
+        /* 编辑区 */
+        .edit-area { margin-top: 6px; display: none; }
+        .edit-area.active { display: block; }
+        .edit-input { width: 100%; padding: 8px; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 4px; color: var(--text-primary); font-size: 0.85em; font-family: Georgia, serif; resize: vertical; min-height: 50px; }
+        .edit-actions { display: flex; gap: 6px; margin-top: 6px; }
+        
+        /* 拆分区 */
+        .split-area { margin-top: 6px; padding: 10px; background: var(--bg-primary); border-radius: 6px; display: none; }
+        .split-area.active { display: block; }
+        .split-row { display: flex; gap: 6px; align-items: center; margin-bottom: 5px; }
+        .split-num { font-weight: 600; color: var(--accent); min-width: 18px; font-size: 0.8em; }
+        .split-input { flex: 1; padding: 6px 8px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 4px; color: var(--text-primary); font-size: 0.85em; }
+        .split-remove { width: 22px; height: 22px; border: 1px solid var(--border); background: transparent; color: var(--text-secondary); border-radius: 4px; cursor: pointer; font-size: 0.8em; }
+        .split-add { width: 100%; padding: 5px; border: 1px dashed var(--border); background: transparent; color: var(--text-secondary); border-radius: 4px; cursor: pointer; font-size: 0.75em; margin-top: 5px; }
+        
+        /* 原文段落 */
+        .paragraph {
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            background: var(--bg-tertiary);
+            border-left: 3px solid var(--border);
+            transition: all 0.2s;
+        }
+        .paragraph.highlight { background: rgba(99, 102, 241, 0.15); border-left-color: var(--accent); }
+        .paragraph.covered { border-left-color: var(--success); }
+        .paragraph-num { display: inline-block; padding: 2px 8px; background: rgba(255,255,255,0.1); border-radius: 10px; font-size: 0.75em; margin-bottom: 6px; color: var(--text-secondary); }
+        .paragraph.highlight .paragraph-num { background: rgba(99, 102, 241, 0.3); color: var(--accent); }
+        .paragraph-text { font-size: 0.9em; line-height: 1.8; font-family: Georgia, serif; }
+        .highlight-text { background: rgba(239, 68, 68, 0.4); padding: 1px 3px; border-radius: 3px; color: #fef2f2; }
+        
+        /* 批量操作栏 */
+        .batch-bar { display: none; padding: 8px 15px; background: rgba(99, 102, 241, 0.1); border-bottom: 1px solid var(--accent); align-items: center; gap: 10px; font-size: 0.85em; }
+        .batch-bar.active { display: flex; }
+        
+        /* 模态框 */
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: var(--bg-secondary); border-radius: 10px; width: 90%; max-width: 700px; max-height: 85vh; overflow: hidden; display: flex; flex-direction: column; }
+        .modal-header { padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h2 { font-size: 1.1em; }
+        .modal-close { background: transparent; border: none; color: var(--text-secondary); font-size: 1.3em; cursor: pointer; }
+        .modal-body { padding: 15px 20px; flex: 1; overflow: auto; }
+        .output-textarea { width: 100%; height: 300px; padding: 12px; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 6px; color: var(--text-primary); font-family: 'Consolas', monospace; font-size: 0.85em; line-height: 1.5; }
+        .modal-footer { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+        
+        /* AI任务进度模态框 */
+        .task-modal { background: var(--bg-secondary); border-radius: 10px; width: 550px; max-width: 95%; padding: 25px; }
+        .task-title { font-size: 1.1em; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+        .task-spinner { width: 22px; height: 22px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .task-progress-bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin-bottom: 12px; }
+        .task-progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--success)); transition: width 0.3s; }
+        .task-stats { display: flex; justify-content: space-between; font-size: 0.9em; margin-bottom: 12px; }
+        .task-log { background: var(--bg-primary); border-radius: 6px; padding: 12px; max-height: 220px; overflow-y: auto; font-family: 'Consolas', monospace; font-size: 0.8em; line-height: 1.6; }
+        .log-item { margin-bottom: 3px; }
+        .log-item.info { color: var(--text-secondary); }
+        .log-item.success { color: var(--success); }
+        .log-item.warning { color: var(--warning); }
+        .log-item.error { color: var(--error); }
+        .task-note { margin-top: 15px; padding: 10px; background: rgba(99, 102, 241, 0.1); border-radius: 6px; font-size: 0.85em; color: var(--accent); }
+        .task-actions { margin-top: 15px; display: flex; justify-content: flex-end; gap: 10px; }
+        
+        /* Toast */
+        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(100px); padding: 10px 20px; background: var(--bg-tertiary); border-radius: 6px; opacity: 0; transition: all 0.3s; z-index: 2000; font-size: 0.9em; }
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+        .toast.error { background: var(--error); }
+        .toast.success { background: var(--success); }
+        
+        .empty-state { text-align: center; padding: 40px 20px; color: var(--text-secondary); }
+        .empty-state .icon { font-size: 36px; margin-bottom: 10px; }
+        
+        @keyframes highlight { 0%, 100% { box-shadow: none; } 50% { box-shadow: 0 0 0 3px var(--warning); } }
+        @keyframes progressPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body>
+    <!-- 统一导航栏 -->
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="/" class="navbar-brand">⚡ HP Reader</a>
+            <a href="/" class="nav-link">📖 学习</a>
+            <a href="/?page=originals" class="nav-link">📄 原文</a>
+            <a href="/admin/segment" class="nav-link active">✂️ 分句</a>
+            <a href="/admin/checker" class="nav-link">📥 导入</a>
+            <a href="/admin/audio-slicer" class="nav-link">🎵 切割</a>
+            <a href="/admin/audio-review" class="nav-link">🎧 审核</a>
+            <a href="/admin/settings" class="nav-link">⚙️ 设置</a>
+        </div>
+    </nav>
+
+    <div class="page-toolbar">
+        <div class="toolbar-controls">
+            <select id="bookSelect" onchange="onBookChange()"><option value="">选择书籍...</option></select>
+            <select id="chapterSelect" onchange="onChapterChange()"><option value="">选择章节...</option></select>
+            <div class="header-stats" id="headerStats" style="display:none;">
+                <span class="stat sentences">📝 <span id="statTotal">0</span> 句</span>
+                <span class="stat warnings">⚠️ <span id="statWarnings">0</span></span>
+            </div>
+            <button class="btn btn-success" onclick="showOutput()" id="btnOutput" disabled>📋 生成输出</button>
+            <div style="display:flex;align-items:center;gap:5px;">
+                <select id="promptSelect" class="prompt-select" title="选择 Prompt 模板">
+                    <option value="">加载中...</option>
+                </select>
+                <button class="btn btn-secondary btn-sm" onclick="openPromptModal()" title="管理 Prompt 模板" style="padding:6px 10px;">⚙️</button>
+            </div>
+            <button class="btn btn-primary" onclick="submitForAnalysis()" id="btnSubmitAnalysis" disabled title="使用选定的 Prompt 调用 DeepSeek 分析">✅ 调整完成</button>
+            <button class="btn btn-secondary" onclick="openTaskHistoryModal()" title="查看历史分析任务">📜 历史任务</button>
+        </div>
+    </div>
+    
+    <div class="control-bar">
+        <span style="font-size:0.85em;color:var(--text-secondary);">分句:</span>
+        <div class="segment-modes">
+            <label class="segment-mode active" onclick="setSegmentMode('rule')"><input type="radio" name="segmentMode" value="rule" checked><span>📝 规则</span></label>
+            <label class="segment-mode" onclick="setSegmentMode('ai')"><input type="radio" name="segmentMode" value="ai"><span>🤖 AI智能</span></label>
+            <label class="segment-mode" onclick="setSegmentMode('paragraph')"><input type="radio" name="segmentMode" value="paragraph"><span>📋 按段落</span></label>
+        </div>
+        <button class="btn btn-primary" onclick="doSegment()" id="btnSegment" disabled>🔄 开始分句</button>
+        <button class="btn btn-accent btn-sm" onclick="loadClaudeCodeSegment()" id="btnClaudeCode" style="display:none;" title="加载 Claude Code 分句结果">🤖 Claude Code</button>
+        <button class="btn btn-secondary btn-sm" onclick="manualSave()" id="btnSave" style="display:none;" title="手动保存进度">💾 保存</button>
+        <span id="saveStatus" style="display:none;font-size:0.75em;color:var(--success);">✓ 已保存</span>
+        <button class="btn btn-danger btn-sm" onclick="if(confirm('确定清除进度？')){clearProgress();paragraphs=[];activeSentenceKey=null;renderSentences();updateButtons();}" id="btnClearProgress" style="display:none;" title="清除保存的进度">🗑</button>
+        <div class="warning-nav" id="warningNav" style="display:none;">
+            <span style="font-size:0.8em;">⚠️</span>
+            <button class="warning-nav-btn" onclick="prevWarning()">◀</button>
+            <span id="warningIndex" style="font-size:0.8em;">0/0</span>
+            <button class="warning-nav-btn" onclick="nextWarning()">▶</button>
+        </div>
+        <span style="font-size:0.75em;color:var(--text-tertiary);" title="↑↓或J/K键导航句子">⌨️ ↑↓导航</span>
+    </div>
+    
+    <div class="batch-bar" id="batchBar">
+        <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
+        <span>已选 <strong id="selectedCount">0</strong> 句</span>
+        <button class="btn btn-primary btn-sm" onclick="batchMerge(' ')" id="btnBatchMerge" disabled>🔗 合并</button>
+        <button class="btn btn-primary btn-sm" onclick="batchMerge('\n')" id="btnBatchMergeLines" disabled>📜 逐行合并</button>
+        <span style="border-left: 1px solid var(--border); height: 20px; margin: 0 5px;"></span>
+        <button class="btn btn-sm" style="background:#f472b6;color:#fff;" onclick="batchMergeAsType('\n', 'dialogue')" id="btnMergeDialogue" disabled>💬 对话</button>
+        <button class="btn btn-sm" style="background:#a78bfa;color:#fff;" onclick="batchMergeAsType('\n', 'song')" id="btnMergeSong" disabled>🎵 歌词</button>
+        <button class="btn btn-sm" style="background:#fbbf24;color:#000;" onclick="batchMergeAsType('\n', 'letter')" id="btnMergeLetter" disabled>✉️ 信件</button>
+        <button class="btn btn-sm" style="background:#34d399;color:#000;" onclick="batchMergeAsType('\n', 'poem')" id="btnMergePoem" disabled>📜 诗歌</button>
+        <button class="btn btn-sm" style="background:#60a5fa;color:#fff;" onclick="batchMergeAsType('\n', 'list')" id="btnMergeList" disabled>📋 列表</button>
+        <button class="btn btn-secondary btn-sm" onclick="clearSelection()">✕ 取消</button>
+    </div>
+    
+    <div class="main-container">
+        <div class="panel">
+            <div class="panel-header left">
+                <span>📝 分句结果</span>
+                <span id="leftStatus" style="font-size:0.8em;color:var(--text-secondary);"></span>
+            </div>
+            <div class="panel-content" id="sentencePanel">
+                <div class="empty-state"><div class="icon">📝</div><p>选择章节后点击「开始分句」</p></div>
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-header right">
+                <span>📖 原文对照</span>
+                <span id="rightStatus" style="font-size:0.8em;color:var(--text-secondary);"></span>
+            </div>
+            <div class="panel-content" id="originalPanel">
+                <div class="empty-state"><div class="icon">📖</div><p>加载章节后显示原文</p></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 输出模态框 -->
+    <div class="modal-overlay" id="outputModal" onclick="if(event.target===this)closeOutputModal()">
+        <div class="modal">
+            <div class="modal-header"><h2>📋 格式化输出</h2><button class="modal-close" onclick="closeOutputModal()">×</button></div>
+            <div class="modal-body">
+                <p style="margin-bottom:12px;color:var(--text-secondary);font-size:0.9em;">复制以下内容发送给 Claude：</p>
+                <textarea class="output-textarea" id="outputText" readonly></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeOutputModal()">关闭</button>
+                <button class="btn btn-success" onclick="copyOutput()">📋 复制</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- AI任务进度模态框 -->
+    <div class="modal-overlay" id="taskModal">
+        <div class="task-modal">
+            <div class="task-title"><div class="task-spinner" id="taskSpinner"></div><span id="taskTitleText">🤖 AI 正在分句...</span></div>
+            <div class="task-progress-bar"><div class="task-progress-fill" id="taskProgress" style="width:0%"></div></div>
+            <div class="task-stats"><span id="taskStatus">正在初始化...</span><span id="taskTime"></span></div>
+            <div class="task-log" id="taskLog"></div>
+            <div class="task-note" id="taskNote">💡 任务在后台运行，你可以关闭此窗口，稍后返回查看结果。</div>
+            <div class="task-actions" id="taskActions" style="display:none;">
+                <button class="btn btn-primary" onclick="useTaskResult()">✓ 使用结果</button>
+                <button class="btn btn-secondary" onclick="closeTaskModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="toast" id="toast"></div>
+
+    <!-- DeepSeek 分析进度模态框 -->
+    <div class="modal-overlay" id="analyzeModal">
+        <div class="task-modal" style="max-width:600px;">
+            <div class="task-title"><div class="task-spinner" id="analyzeSpinner"></div><span id="analyzeTitleText">🤖 DeepSeek 内容分析</span></div>
+            <div class="task-progress-bar"><div class="task-progress-fill" id="analyzeProgress" style="width:0%"></div></div>
+            <div class="task-stats">
+                <span id="analyzeStatus">准备开始...</span>
+                <span id="analyzeTime"></span>
+            </div>
+            <div class="task-log" id="analyzeLog" style="max-height:300px;"></div>
+            <div class="task-note" id="analyzeNote">💡 任务在后台执行，可以关闭页面。数据实时存储到数据库，不会丢失。</div>
+            <div class="task-actions" id="analyzeActions" style="display:none;">
+                <button class="btn btn-info" onclick="viewTaskResults()">📋 加载结果</button>
+                <button class="btn btn-primary" onclick="importToSentences()">💾 导入到句子库</button>
+                <button class="btn btn-success" onclick="downloadAnalysisResult()">📥 下载结果</button>
+                <button class="btn btn-warning" onclick="cancelCurrentTask()">⏹ 取消任务</button>
+                <button class="btn btn-secondary" onclick="closeAnalyzeModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Prompt 管理模态框 -->
+    <div class="modal-overlay" id="promptModal" onclick="if(event.target===this)closePromptModal()">
+        <div class="modal" style="max-width:800px;max-height:90vh;">
+            <div class="modal-header">
+                <h2>📝 Prompt 模板管理</h2>
+                <button class="modal-close" onclick="closePromptModal()">×</button>
+            </div>
+            <div class="modal-body" style="display:flex;gap:20px;height:60vh;">
+                <!-- 左侧：模板列表 -->
+                <div style="width:200px;border-right:1px solid var(--border);padding-right:15px;overflow-y:auto;">
+                    <div style="margin-bottom:10px;">
+                        <button class="btn btn-success btn-sm" onclick="createNewPrompt()" style="width:100%;">+ 新建模板</button>
+                    </div>
+                    <div id="promptList" style="display:flex;flex-direction:column;gap:8px;"></div>
+                </div>
+                <!-- 右侧：编辑区 -->
+                <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+                    <div id="promptEditArea" style="flex:1;display:flex;flex-direction:column;">
+                        <div style="color:var(--text-secondary);text-align:center;padding:40px;">
+                            选择左侧模板进行编辑，或点击「新建模板」
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 历史任务模态框 -->
+    <div class="modal-overlay" id="taskHistoryModal" onclick="if(event.target===this)closeTaskHistoryModal()">
+        <div class="modal" style="max-width:900px;max-height:85vh;">
+            <div class="modal-header">
+                <h2>📜 历史分析任务</h2>
+                <button class="modal-close" onclick="closeTaskHistoryModal()">×</button>
+            </div>
+            <div class="modal-body" style="padding:0;height:60vh;overflow:hidden;">
+                <table style="width:100%;border-collapse:collapse;font-size:0.9em;">
+                    <thead style="position:sticky;top:0;background:var(--bg-secondary);z-index:1;">
+                        <tr>
+                            <th style="padding:12px;text-align:left;border-bottom:1px solid var(--border);">ID</th>
+                            <th style="padding:12px;text-align:left;border-bottom:1px solid var(--border);">章节</th>
+                            <th style="padding:12px;text-align:left;border-bottom:1px solid var(--border);">状态</th>
+                            <th style="padding:12px;text-align:left;border-bottom:1px solid var(--border);">进度</th>
+                            <th style="padding:12px;text-align:left;border-bottom:1px solid var(--border);">创建时间</th>
+                            <th style="padding:12px;text-align:center;border-bottom:1px solid var(--border);">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="taskHistoryBody" style="display:block;max-height:calc(60vh - 50px);overflow-y:auto;">
+                        <tr><td colspan="6" style="padding:40px;text-align:center;color:var(--text-secondary);">加载中...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+<script>
+const API_BASE = '/api';
+let currentBookId = null, currentChapterNum = null, currentOriginalText = '';
+let currentPromptId = null; // 当前选择的 prompt ID
+let promptTemplates = []; // prompt 模板列表
+let paragraphs = [], originalParagraphs = [];
+let segmentMode = 'rule';
+let selectedSentences = new Set(), lastSelectedKey = null;
+let warningIndices = [], currentWarningIdx = -1;
+let activeSentenceKey = null, splitParts = [];
+let currentTaskId = null, taskPollInterval = null;
+let ignoredWarnings = new Set();  // 记录已忽略警告的句子文本
+let lastHighlightedParaIdx = -1;  // 上一次高亮的段落索引，用于上下文感知匹配
+
+// ========== 同步滚动与匹配状态（从 checker.html 迁移）==========
+let coveredParaIds = new Set();   // 已匹配的段落ID集合
+let matchStatus = {};             // 句子匹配状态 { "pIdx-sIdx": "auto" | "manual" | "failed" }
+let navBlocked = false;           // 匹配失败时阻止键盘导航
+
+// ========== 初始化 ==========
+async function loadBooks() {
+    try {
+        const resp = await fetch(`${API_BASE}/books/`);
+        const books = await resp.json();
+        const select = document.getElementById('bookSelect');
+        select.innerHTML = '<option value="">选择书籍...</option>';
+        books.forEach(b => { const o = document.createElement('option'); o.value = b.id; o.textContent = b.title; select.appendChild(o); });
+        const saved = localStorage.getItem('hp_current_book');
+        if (saved && books.some(b => b.id == saved)) { select.value = saved; currentBookId = parseInt(saved); await loadChapters(); }
+    } catch (e) { console.error('Load books failed:', e); }
+}
+
+async function onBookChange() {
+    currentBookId = document.getElementById('bookSelect').value ? parseInt(document.getElementById('bookSelect').value) : null;
+    if (currentBookId) { localStorage.setItem('hp_current_book', currentBookId); await loadChapters(); }
+    paragraphs = []; renderSentences(); updateButtons();
+}
+
+async function loadChapters() {
+    if (!currentBookId) return;
+    try {
+        const resp = await fetch(`${API_BASE}/admin/status?book_id=${currentBookId}`);
+        const data = await resp.json();
+        const select = document.getElementById('chapterSelect');
+        select.innerHTML = '<option value="">选择章节...</option>';
+        (data.chapters || []).forEach(ch => { const o = document.createElement('option'); o.value = ch.chapter_num; o.textContent = `Ch${ch.chapter_num}: ${ch.title}${ch.has_original ? ' 📄' : ''}`; select.appendChild(o); });
+    } catch (e) { console.error('Load chapters failed:', e); }
+}
+
+async function onChapterChange() {
+    currentChapterNum = document.getElementById('chapterSelect').value ? parseInt(document.getElementById('chapterSelect').value) : null;
+    lastHighlightedParaIdx = -1;  // 重置上下文跟踪
+    // 重置同步滚动与匹配状态
+    coveredParaIds.clear();
+    matchStatus = {};
+    navBlocked = false;
+    if (currentChapterNum) {
+        await loadOriginal();
+        // 先尝试加载保存的进度
+        const hasProgress = loadProgress();
+        if (!hasProgress) {
+            // 没有保存的进度，检查是否有之前的AI任务
+            await checkExistingTask();
+        }
+    }
+    else { currentOriginalText = ''; originalParagraphs = []; paragraphs = []; renderOriginal(); renderSentences(); }
+    updateButtons();
+}
+
+async function loadOriginal() {
+    if (!currentBookId || !currentChapterNum) return;
+    try {
+        const resp = await fetch(`${API_BASE}/admin/originals/${currentBookId}/chapter/${currentChapterNum}`);
+        const data = await resp.json();
+        if (data.original_text) {
+            currentOriginalText = data.original_text;
+            parseOriginalParagraphs();
+            renderOriginal();
+            document.getElementById('rightStatus').textContent = `${originalParagraphs.length} 段`;
+        } else { currentOriginalText = ''; originalParagraphs = []; renderOriginal(); showToast('该章节没有原文', true); }
+    } catch (e) { console.error('Load original failed:', e); showToast('加载原文失败', true); }
+}
+
+async function checkExistingTask() {
+    // 首先检查是否有 Claude Code 分句结果
+    await checkClaudeCodeSegment();
+
+    // 然后检查 AI 分句任务
+    try {
+        const resp = await fetch(`${API_BASE}/admin/segment/task/latest/${currentBookId}/${currentChapterNum}`);
+        const data = await resp.json();
+        if (data.task_id && data.status === 'completed' && data.result) {
+            if (confirm('发现已完成的AI分句任务，是否加载结果？')) {
+                paragraphs = data.result.paragraphs || [];
+                ignoredWarnings.clear();  // 清除忽略列表
+                lastHighlightedParaIdx = -1;  // 重置上下文跟踪
+                renderSentences();
+                updateStats(data.result);
+                buildWarningIndices();
+                saveProgress();
+                showToast('已加载之前的分句结果');
+            }
+        } else if (data.task_id && (data.status === 'pending' || data.status === 'running')) {
+            currentTaskId = data.task_id;
+            showTaskModal();
+            startTaskPolling();
+        }
+    } catch (e) { console.error('Check existing task failed:', e); }
+}
+
+// Claude Code 分句相关
+let hasClaudeCodeSegment = false;
+
+async function checkClaudeCodeSegment() {
+    try {
+        const resp = await fetch(`${API_BASE}/admin/segment/claude-code/${currentBookId}/${currentChapterNum}`);
+        const data = await resp.json();
+        hasClaudeCodeSegment = data.exists && data.result;
+        document.getElementById('btnClaudeCode').style.display = hasClaudeCodeSegment ? 'inline-block' : 'none';
+        if (hasClaudeCodeSegment) {
+            document.getElementById('btnClaudeCode').title = `加载 Claude Code 分句 (${data.total_sentences} 句)`;
+        }
+    } catch (e) {
+        console.error('Check Claude Code segment failed:', e);
+        hasClaudeCodeSegment = false;
+        document.getElementById('btnClaudeCode').style.display = 'none';
+    }
+}
+
+async function loadClaudeCodeSegment() {
+    if (!currentBookId || !currentChapterNum) {
+        showToast('请先选择章节', true);
+        return;
+    }
+
+    try {
+        const resp = await fetch(`${API_BASE}/admin/segment/claude-code/${currentBookId}/${currentChapterNum}`);
+        const data = await resp.json();
+
+        if (!data.exists || !data.result) {
+            showToast('没有找到 Claude Code 分句结果', true);
+            return;
+        }
+
+        // 加载分句结果
+        paragraphs = data.result.paragraphs || [];
+        ignoredWarnings.clear();
+        lastHighlightedParaIdx = -1;
+
+        renderSentences();
+        updateStats();
+        buildWarningIndices();
+        saveProgress();
+
+        // 显示保存按钮
+        document.getElementById('btnSave').style.display = 'inline-block';
+        document.getElementById('btnClearProgress').style.display = 'inline-block';
+
+        showToast(`✓ 已加载 Claude Code 分句 (${data.total_sentences} 句)`);
+    } catch (e) {
+        console.error('Load Claude Code segment failed:', e);
+        showToast('加载 Claude Code 分句失败', true);
+    }
+}
+
+function parseOriginalParagraphs() {
+    // 重要：保留原文中除换行外的所有字符，确保逐字符匹配
+    originalParagraphs = [];
+    let currentLines = [], paraNum = 0;
+    currentOriginalText.split('\n').forEach(line => {
+        const stripped = line.trim();
+        if (/^—?\s*CHAPTER\s+/i.test(stripped) || stripped.startsWith('#')) return;
+        if (!stripped || stripped === '*') {
+            if (currentLines.length) {
+                paraNum++;
+                // 用单个空格连接，不规范化原文空格
+                originalParagraphs.push({ num: paraNum, text: currentLines.join(' ') });
+                currentLines = [];
+            }
+        } else { currentLines.push(stripped); }
+    });
+    if (currentLines.length) {
+        paraNum++;
+        originalParagraphs.push({ num: paraNum, text: currentLines.join(' ') });
+    }
+}
+
+// ========== 分句 ==========
+function setSegmentMode(mode) {
+    segmentMode = mode;
+    document.querySelectorAll('.segment-mode').forEach(el => el.classList.remove('active'));
+    document.querySelector(`.segment-mode input[value="${mode}"]`).parentElement.classList.add('active');
+}
+
+async function doSegment() {
+    if (!currentOriginalText) { showToast('请先选择有原文的章节', true); return; }
+    if (segmentMode === 'ai') { await startAITask(); }
+    else { await doRuleSegment(); }
+}
+
+async function doRuleSegment() {
+    try {
+        const resp = await fetch(`${API_BASE}/admin/segment`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: currentOriginalText, mode: segmentMode }) });
+        const data = await resp.json();
+        paragraphs = data.paragraphs || [];
+        ignoredWarnings.clear();  // 新分句时清除忽略列表
+        lastHighlightedParaIdx = -1;  // 重置上下文跟踪
+        renderSentences(); updateStats(data); buildWarningIndices();
+        saveProgress();
+        showToast(`分句完成: ${data.total_sentences} 句`);
+    } catch (e) { console.error('Segment failed:', e); showToast('分句失败', true); }
+}
+
+async function startAITask() {
+    showTaskModal();
+    try {
+        const resp = await fetch(`${API_BASE}/admin/segment/task/create`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ book_id: currentBookId, chapter_num: currentChapterNum }) });
+        const data = await resp.json();
+        currentTaskId = data.task_id;
+        addTaskLog('任务已创建，ID: ' + data.task_id, 'info');
+        startTaskPolling();
+    } catch (e) { console.error('Create task failed:', e); addTaskLog('创建任务失败: ' + e.message, 'error'); }
+}
+
+function showTaskModal() {
+    document.getElementById('taskModal').classList.add('active');
+    document.getElementById('taskSpinner').style.display = 'block';
+    document.getElementById('taskTitleText').textContent = '🤖 AI 正在分句...';
+    document.getElementById('taskProgress').style.width = '0%';
+    document.getElementById('taskStatus').textContent = '正在初始化...';
+    document.getElementById('taskLog').innerHTML = '';
+    document.getElementById('taskActions').style.display = 'none';
+    document.getElementById('taskNote').style.display = 'block';
+}
+
+function closeTaskModal() {
+    document.getElementById('taskModal').classList.remove('active');
+    if (taskPollInterval) { clearInterval(taskPollInterval); taskPollInterval = null; }
+}
+
+function startTaskPolling() {
+    if (taskPollInterval) clearInterval(taskPollInterval);
+    taskPollInterval = setInterval(pollTaskStatus, 1000);
+    pollTaskStatus();
+}
+
+async function pollTaskStatus() {
+    if (!currentTaskId) return;
+    try {
+        const resp = await fetch(`${API_BASE}/admin/segment/task/${currentTaskId}`);
+        const data = await resp.json();
+        updateTaskUI(data);
+        if (data.status === 'completed' || data.status === 'failed') {
+            clearInterval(taskPollInterval);
+            taskPollInterval = null;
+        }
+    } catch (e) { console.error('Poll task failed:', e); }
+}
+
+function updateTaskUI(data) {
+    // 进度条 - running时显示动画效果
+    if (data.status === 'running') {
+        // 使用动画进度条表示处理中
+        const progressEl = document.getElementById('taskProgress');
+        progressEl.style.width = '100%';
+        progressEl.style.animation = 'progressPulse 1.5s ease-in-out infinite';
+    } else if (data.status === 'completed') {
+        const progressEl = document.getElementById('taskProgress');
+        progressEl.style.width = '100%';
+        progressEl.style.animation = 'none';
+    }
+    
+    if (data.status === 'completed') {
+        document.getElementById('taskSpinner').style.display = 'none';
+        document.getElementById('taskTitleText').textContent = '✅ AI分句完成!';
+        document.getElementById('taskStatus').textContent = `共 ${data.total_sentences} 句, ${data.warning_count || 0} 个警告`;
+        document.getElementById('taskActions').style.display = 'flex';
+        document.getElementById('taskNote').style.display = 'none';
+    } else if (data.status === 'failed') {
+        document.getElementById('taskSpinner').style.display = 'none';
+        document.getElementById('taskTitleText').textContent = '❌ 任务失败';
+        document.getElementById('taskStatus').textContent = data.error_message || '未知错误';
+        document.getElementById('taskActions').style.display = 'flex';
+    } else if (data.status === 'running') {
+        document.getElementById('taskStatus').textContent = '🤖 AI正在分析文本，请稍候...';
+    } else if (data.status === 'pending') {
+        document.getElementById('taskStatus').textContent = '等待开始...';
+    }
+    
+    // 更新日志
+    const logEl = document.getElementById('taskLog');
+    logEl.innerHTML = (data.logs || []).map(l => {
+        const time = l.time ? new Date(l.time).toLocaleTimeString() : '';
+        return `<div class="log-item ${l.type}">[${time}] ${l.message}</div>`;
+    }).join('');
+    logEl.scrollTop = logEl.scrollHeight;
+    
+    // 更新时间
+    if (data.created_at) {
+        const elapsed = Math.round((Date.now() - new Date(data.created_at).getTime()) / 1000);
+        document.getElementById('taskTime').textContent = `已用 ${elapsed}s`;
+    }
+}
+
+function addTaskLog(msg, type) {
+    const logEl = document.getElementById('taskLog');
+    const time = new Date().toLocaleTimeString();
+    logEl.innerHTML += `<div class="log-item ${type}">[${time}] ${msg}</div>`;
+    logEl.scrollTop = logEl.scrollHeight;
+}
+
+async function useTaskResult() {
+    if (!currentTaskId) return;
+    try {
+        const resp = await fetch(`${API_BASE}/admin/segment/task/${currentTaskId}`);
+        const data = await resp.json();
+        if (data.result) {
+            paragraphs = data.result.paragraphs || [];
+            ignoredWarnings.clear();  // 新结果时清除忽略列表
+            lastHighlightedParaIdx = -1;  // 重置上下文跟踪
+            renderSentences(); updateStats(data.result); buildWarningIndices();
+            closeTaskModal();
+            saveProgress();
+            showToast('已加载AI分句结果');
+        }
+    } catch (e) { console.error('Use task result failed:', e); showToast('加载结果失败', true); }
+}
+
+// ========== 渲染 ==========
+function renderSentences() {
+    const container = document.getElementById('sentencePanel');
+    if (!paragraphs.length) {
+        container.innerHTML = `<div class="empty-state"><div class="icon">📝</div><p>${currentOriginalText ? '点击「开始分句」' : '选择章节'}</p></div>`;
+        document.getElementById('headerStats').style.display = 'none';
+        return;
+    }
+    document.getElementById('headerStats').style.display = 'flex';
+    let html = '';
+    paragraphs.forEach((para, pIdx) => {
+        para.sentences.forEach((sent, sIdx) => {
+            const key = `${pIdx}-${sIdx}`;
+            const hasWarning = sent.warning;
+            const isActive = activeSentenceKey === key;
+            const isSelected = selectedSentences.has(key);
+            const contentType = sent.content_type || 'normal';
+            const contentTypeClass = contentType !== 'normal' ? `content-${contentType}` : '';
+            const contentTypeBadge = contentType !== 'normal' ? getContentTypeBadge(contentType) : '';
+            html += `<div class="sentence-item ${hasWarning ? 'has-warning' : ''} ${isActive ? 'active' : ''} ${isSelected ? 'selected' : ''} ${contentTypeClass}" id="sent-${key}" data-key="${key}" data-content-type="${contentType}" onclick="selectSentence('${key}', event)">
+                <div class="sentence-header">
+                    <input type="checkbox" class="sentence-checkbox" ${isSelected ? 'checked' : ''} onclick="toggleSelection('${key}', event)">
+                    <span class="sentence-num">P${para.paragraph_num}.S${sent.index}</span>
+                    ${contentTypeBadge}
+                    ${hasWarning ? '<span class="badge">⚠️</span>' : ''}
+                </div>
+                <div class="sentence-text">${escapeHtml(sent.text).replace(/\n/g, '<br>')}</div>
+                ${hasWarning ? `<div class="sentence-warning">💡 ${escapeHtml(sent.warning)}</div>` : ''}
+                <div class="sentence-actions">
+                    <button class="btn btn-secondary btn-sm" onclick="startEdit(${pIdx},${sIdx});event.stopPropagation();">✏️</button>
+                    <button class="btn btn-secondary btn-sm" onclick="startSplit(${pIdx},${sIdx});event.stopPropagation();">✂️</button>
+                    ${sIdx > 0 ? `<button class="btn btn-secondary btn-sm" onclick="mergeWithPrev(${pIdx},${sIdx});event.stopPropagation();">🔗↑</button>` : ''}
+                    <button class="btn btn-danger btn-sm" onclick="deleteSentence(${pIdx},${sIdx});event.stopPropagation();">🗑</button>
+                    ${hasWarning ? `<button class="btn btn-warning btn-sm" onclick="ignoreWarning(${pIdx},${sIdx});event.stopPropagation();">✓</button>` : ''}
+                </div>
+                <div class="edit-area" id="edit-${key}" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()"><textarea class="edit-input" id="edit-input-${key}" onclick="event.stopPropagation()">${escapeHtml(sent.text)}</textarea><div style="font-size:0.7em;color:var(--text-tertiary);margin:3px 0;">💡 输入 ||| 可拆分</div><div class="edit-actions"><button class="btn btn-success btn-sm" onclick="saveEdit(${pIdx},${sIdx});event.stopPropagation();">✓</button><button class="btn btn-secondary btn-sm" onclick="cancelEdit(${pIdx},${sIdx});event.stopPropagation();">✗</button></div></div>
+                <div class="split-area" id="split-${key}" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()"><div style="font-size:0.8em;color:var(--text-secondary);margin-bottom:6px;">拆分:</div><div id="split-rows-${key}"></div><button class="split-add" onclick="addSplitRow(${pIdx},${sIdx});event.stopPropagation();">+</button><div class="edit-actions" style="margin-top:6px;"><button class="btn btn-success btn-sm" onclick="confirmSplit(${pIdx},${sIdx});event.stopPropagation();">✓</button><button class="btn btn-secondary btn-sm" onclick="cancelSplit(${pIdx},${sIdx});event.stopPropagation();">✗</button></div></div>
+            </div>`;
+        });
+    });
+    container.innerHTML = html;
+    document.getElementById('leftStatus').textContent = `${paragraphs.reduce((s, p) => s + p.sentences.length, 0)} 句`;
+    updateBatchBar();
+}
+
+function renderOriginal() {
+    const container = document.getElementById('originalPanel');
+    if (!originalParagraphs.length) { container.innerHTML = `<div class="empty-state"><div class="icon">📖</div><p>加载章节后显示</p></div>`; return; }
+    container.innerHTML = originalParagraphs.map(p => `<div class="paragraph" id="para-${p.num}" data-para="${p.num}"><span class="paragraph-num">P${String(p.num).padStart(2,'0')}</span><div class="paragraph-text">${escapeHtml(p.text)}</div></div>`).join('');
+}
+
+function selectSentence(key, event) {
+    if (event.target && event.target.classList && event.target.classList.contains('sentence-checkbox')) return;
+    
+    // 如果正在编辑或拆分状态，不要重新渲染（会丢失编辑内容）
+    const isEditing = document.querySelector('.edit-area.active') || document.querySelector('.split-area.active');
+    if (isEditing) {
+        // 只更新高亮，不重新渲染
+        highlightOriginalForSentence(key);
+        return;
+    }
+    
+    // Shift+点击支持范围选择
+    if (event.shiftKey && lastSelectedKey) {
+        const allKeys = [];
+        paragraphs.forEach((p, pi) => p.sentences.forEach((s, si) => allKeys.push(`${pi}-${si}`)));
+        const a = allKeys.indexOf(lastSelectedKey), b = allKeys.indexOf(key);
+        if (a >= 0 && b >= 0) {
+            const [from, to] = a < b ? [a, b] : [b, a];
+            for (let i = from; i <= to; i++) selectedSentences.add(allKeys[i]);
+        }
+        updateBatchBar();
+        renderSentences();
+        return;
+    }
+    
+    activeSentenceKey = key;
+    lastSelectedKey = key;  // 记录最后点击的位置
+    renderSentences();
+    highlightOriginalForSentence(key);
+    
+    // 保存当前进度
+    saveProgress();
+}
+
+// 只滚动左侧面板（当没有匹配时使用）
+function scrollLeftPanelOnly(leftEl) {
+    if (!leftEl) return;
+    const leftPanel = document.getElementById('sentencePanel');
+    if (leftPanel) {
+        const leftElTop = leftEl.offsetTop;
+        const leftElHeight = leftEl.offsetHeight;
+        const leftPanelHeight = leftPanel.clientHeight;
+        const leftScrollTarget = leftElTop - (leftPanelHeight / 2) + (leftElHeight / 2);
+        leftPanel.scrollTo({ top: Math.max(0, leftScrollTarget), behavior: 'smooth' });
+    }
+}
+
+// 同步滚动左右两侧面板，使高亮元素的顶部对齐到屏幕同一水平线（从 checker.html 迁移）
+function syncScrollPanels(leftEl, rightEl) {
+    const leftPanel = document.getElementById('sentencePanel');
+    const rightPanel = document.getElementById('originalPanel');
+
+    if (!leftPanel || !rightPanel || !leftEl) return;
+
+    const leftPanelRect = leftPanel.getBoundingClientRect();
+    const leftElRect = leftEl.getBoundingClientRect();
+    const leftElInPanel = leftElRect.top - leftPanelRect.top + leftPanel.scrollTop;
+
+    // 理想偏移 100px，但如果元素太靠上，使用实际位置
+    const idealOffset = 100;
+    const leftActualOffset = Math.min(idealOffset, leftElInPanel);
+    const leftTargetScroll = leftElInPanel - leftActualOffset;
+    leftPanel.scrollTo({ top: Math.max(0, leftTargetScroll), behavior: 'smooth' });
+
+    // 右侧滚动：让元素顶部出现在同一屏幕Y位置
+    if (rightEl) {
+        const rightPanelRect = rightPanel.getBoundingClientRect();
+        const rightElRect = rightEl.getBoundingClientRect();
+        const rightElInPanel = rightElRect.top - rightPanelRect.top + rightPanel.scrollTop;
+
+        // 计算左侧元素滚动后的屏幕Y位置
+        const leftFinalScreenY = leftPanelRect.top + leftActualOffset;
+        // 右侧元素也滚动到这个屏幕Y位置
+        const rightTargetScroll = rightElInPanel - (leftFinalScreenY - rightPanelRect.top);
+        rightPanel.scrollTo({ top: Math.max(0, rightTargetScroll), behavior: 'smooth' });
+    }
+}
+
+// 高亮原文的独立函数
+function highlightOriginalForSentence(key) {
+    const [pIdx, sIdx] = key.split('-').map(Number);
+    const sent = paragraphs[pIdx]?.sentences[sIdx];
+    if (!sent) return;
+    
+    // 清除之前的高亮
+    document.querySelectorAll('.paragraph.highlight').forEach(el => { 
+        el.classList.remove('highlight'); 
+        const paraNum = parseInt(el.dataset.para);
+        const origPara = originalParagraphs[paraNum - 1];
+        if (origPara) {
+            el.querySelector('.paragraph-text').innerHTML = escapeHtml(origPara.text);
+        }
+    });
+    
+    const sentText = sent.text;
+    const matchedParas = [];
+    
+    // 标准化函数 - 统一字符处理，只保留字母数字，其他全变空格
+    // 这样可以忽略引号差异，只比较词汇内容
+    const normalize = s => {
+        let result = '';
+        let prevSpace = true;
+        for (const c of s) {
+            let nc;
+            // 只保留字母数字，其他全部变空格（包括引号、标点等）
+            if (/[\w]/.test(c)) {
+                nc = c.toLowerCase();
+            } else {
+                nc = ' ';
+            }
+
+            if (nc === ' ') {
+                if (!prevSpace) { result += ' '; prevSpace = true; }
+            } else {
+                result += nc;
+                prevSpace = false;
+            }
+        }
+        return result.trim();
+    };
+    const normSent = normalize(sentText);
+    
+    // 检查每个原文段落是否与句子有关联
+    originalParagraphs.forEach((para, idx) => {
+        const normPara = normalize(para.text);
+        
+        // 跳过太短的段落标准化结果
+        if (normPara.length < 3) return;
+        
+        // 检查0：精确匹配（段落和句子完全一样）
+        if (normPara === normSent) {
+            matchedParas.push({ para, idx, score: 1.0, type: 'exact' });
+            return;
+        }
+        
+        // 检查1：句子完整包含段落（跨段落合并的情况）
+        if (normSent.includes(normPara)) {
+            const paraWordCount = normPara.split(' ').length;
+            const sentWordCount = normSent.split(' ').length;
+            matchedParas.push({ para, idx, score: paraWordCount / sentWordCount, type: 'contained', paraWordCount });
+            return;
+        }
+        
+        // 检查2：段落完整包含句子（最常见情况）
+        if (normPara.includes(normSent)) {
+            matchedParas.push({ para, idx, score: 1.0, type: 'contains' });
+            return;
+        }
+        
+        // 检查3：部分重叠 - 段落结尾与句子开头重叠
+        // 用于处理句子横跨段落边界的情况
+        const sentWords = normSent.split(' ');
+        for (let len = Math.min(20, sentWords.length); len >= 6; len--) {
+            const sentPrefix = sentWords.slice(0, len).join(' ');
+            if (normPara.endsWith(sentPrefix)) {
+                matchedParas.push({ para, idx, score: 1.0, type: 'endsWith', overlapLen: sentPrefix.length });
+                return;
+            }
+        }
+        
+        // 检查4：部分重叠 - 段落开头与句子结尾重叠
+        // 用于处理句子横跨段落边界的情况
+        for (let len = Math.min(20, sentWords.length); len >= 6; len--) {
+            const sentSuffix = sentWords.slice(-len).join(' ');
+            if (normPara.startsWith(sentSuffix)) {
+                matchedParas.push({ para, idx, score: 1.0, type: 'startsWith', overlapLen: sentSuffix.length });
+                return;
+            }
+        }
+        
+        // 检查5：词汇重叠度（模糊匹配）
+        const score = matchScore(para.text, sentText);
+        const normSentWords = normSent.split(' ').filter(w => w.length > 3);
+        // 短句要求更高阈值，避免误匹配
+        const threshold = normSentWords.length < 4 ? 0.9 : (normSentWords.length < 6 ? 0.7 : 0.4);
+        if (score > threshold) {
+            matchedParas.push({ para, idx, score, type: 'overlap' });
+        }
+    });
+    
+    // 辅助函数：找到最长的连续段落组
+    const findLongestConsecutiveGroup = (indices) => {
+        if (indices.length <= 1) return indices;
+        indices.sort((a, b) => a - b);
+        let groups = [];
+        let currentGroup = [indices[0]];
+        for (let i = 1; i < indices.length; i++) {
+            if (indices[i] === indices[i-1] + 1) {
+                currentGroup.push(indices[i]);
+            } else {
+                groups.push(currentGroup);
+                currentGroup = [indices[i]];
+            }
+        }
+        groups.push(currentGroup);
+        // 返回最长的组
+        let longest = groups[0];
+        for (const g of groups) {
+            if (g.length > longest.length) longest = g;
+        }
+        return longest;
+    };
+    
+    // 智能去重
+    if (matchedParas.length > 1) {
+        const hasExactOrContains = matchedParas.some(m => m.type === 'exact' || m.type === 'contains');
+        
+        if (hasExactOrContains) {
+            // 如果有 exact/contains，移除：
+            // 1. 所有 overlap
+            // 2. 短段落的 contained（< 5 词）- 这些可能是误匹配（如 *Mr H. Potter*）
+            const filtered = matchedParas.filter(m => {
+                if (m.type === 'overlap') return false;
+                if (m.type === 'contained' && m.paraWordCount && m.paraWordCount < 5) return false;
+                return true;
+            });
+            if (filtered.length > 0) {
+                matchedParas.length = 0;
+                matchedParas.push(...filtered);
+            }
+        } else {
+            // 没有 exact/contains，可能是跨段落的句子
+            const containedMatches = matchedParas.filter(m => m.type === 'contained');
+            if (containedMatches.length > 1) {
+                // 多个 contained 匹配时，选择最长的连续段落组
+                // 这样可以避免匹配到不相关的相同文本段落（如多个 *Mr H. Potter*）
+                const indices = containedMatches.map(m => m.idx);
+                const consecutiveIndices = findLongestConsecutiveGroup(indices);
+                
+                // 只保留连续组中的段落
+                const filtered = matchedParas.filter(m => 
+                    m.type !== 'contained' || consecutiveIndices.includes(m.idx)
+                );
+                matchedParas.length = 0;
+                matchedParas.push(...filtered);
+            }
+            
+            // 移除 overlap
+            const hasContained = matchedParas.some(m => m.type === 'contained');
+            if (hasContained) {
+                const filtered = matchedParas.filter(m => m.type !== 'overlap');
+                if (filtered.length > 0) {
+                    matchedParas.length = 0;
+                    matchedParas.push(...filtered);
+                }
+            }
+        }
+    }
+    
+    // 如果没找到任何匹配，降低阈值再试
+    if (matchedParas.length === 0) {
+        let bestMatch = null;
+        let bestScore = 0;
+
+        originalParagraphs.forEach((para, idx) => {
+            const score = matchScore(para.text, sentText);
+            if (score > bestScore) {
+                bestScore = score;
+                bestMatch = { para, idx, score, type: 'best' };
+            }
+        });
+
+        if (bestMatch && bestScore > 0.1) {
+            matchedParas.push(bestMatch);
+        }
+    }
+
+    // ========== 上下文感知匹配 ==========
+    // 当有多个匹配时，优先选择位置在上一次高亮之后的（按顺序阅读）
+    if (matchedParas.length > 1 && lastHighlightedParaIdx >= 0) {
+        // 按段落索引排序
+        matchedParas.sort((a, b) => a.idx - b.idx);
+
+        // 找到第一个位置 >= 上一次位置的匹配
+        const afterLast = matchedParas.filter(m => m.idx >= lastHighlightedParaIdx);
+
+        if (afterLast.length > 0) {
+            // 优先选择紧跟在上一次位置之后的
+            // 如果有多个，选择最近的那个
+            matchedParas.length = 0;
+            matchedParas.push(afterLast[0]);
+        } else {
+            // 所有匹配都在上一次位置之前，可能是用户回退了
+            // 保留所有匹配，让用户自己判断
+        }
+    }
+
+    // 按段落顺序排序
+    matchedParas.sort((a, b) => a.idx - b.idx);
+
+    // 更新上一次高亮的段落索引
+    if (matchedParas.length > 0) {
+        // 记录最后一个匹配的段落索引（用于跨段落句子）
+        lastHighlightedParaIdx = matchedParas[matchedParas.length - 1].idx;
+    }
+
+    // 判断是否完全匹配（exact 或 contains 类型）
+    const isExactMatch = matchedParas.length > 0 &&
+        matchedParas.every(m => m.type === 'exact' || m.type === 'contains');
+
+    // 高亮所有匹配的段落
+    let firstEl = null;
+    matchedParas.forEach(match => {
+        const paraEl = document.getElementById(`para-${match.idx + 1}`);
+        if (paraEl) {
+            paraEl.classList.add('highlight');
+
+            // 根据匹配类型选择高亮方式
+            if (match.type === 'exact' || match.type === 'contained') {
+                // 精确匹配或句子包含整个段落：高亮整个段落
+                paraEl.querySelector('.paragraph-text').innerHTML =
+                    '<span class="highlight-text">' + escapeHtml(match.para.text) + '</span>';
+            } else {
+                // 其他情况：精确定位并高亮
+                paraEl.querySelector('.paragraph-text').innerHTML =
+                    highlightInParagraph(match.para.text, sentText, match.type);
+            }
+
+            // 更新覆盖追踪：添加到已匹配段落集合
+            const paraNum = match.idx + 1;
+            coveredParaIds.add(paraNum);
+            paraEl.classList.add('covered');
+
+            if (!firstEl) firstEl = paraEl;
+        }
+    });
+
+    // 更新匹配状态
+    if (matchedParas.length > 0) {
+        matchStatus[key] = isExactMatch ? 'auto' : 'failed';
+        navBlocked = !isExactMatch;  // 非完全匹配时阻塞导航
+    } else {
+        matchStatus[key] = 'failed';
+        navBlocked = true;  // 无匹配时阻塞导航
+    }
+
+    // 同步滚动左右面板（替代原来的 scrollIntoView）
+    const leftEl = document.getElementById(`sent-${key}`);
+    if (firstEl && leftEl) {
+        // 有匹配：同步滚动左右面板
+        syncScrollPanels(leftEl, firstEl);
+    } else if (leftEl) {
+        // 无匹配：只滚动左侧面板到选中句子
+        scrollLeftPanelOnly(leftEl);
+    }
+}
+
+// 统一的高亮函数：在段落中精确定位并高亮句子
+function highlightInParagraph(paraText, sentText, matchType) {
+    // 标准化函数 - 只保留字母数字，其他全变空格
+    // 必须与 highlightOriginalForSentence 中的 normalize 完全一致！
+    const normalize = s => {
+        let result = '';
+        let prevSpace = true;
+        for (const c of s) {
+            let nc;
+            // 只保留字母数字，其他全部变空格
+            if (/[\w]/.test(c)) {
+                nc = c.toLowerCase();
+            } else {
+                nc = ' ';
+            }
+
+            if (nc === ' ') {
+                if (!prevSpace) { result += ' '; prevSpace = true; }
+            } else {
+                result += nc;
+                prevSpace = false;
+            }
+        }
+        return result.trim();
+    };
+
+    // 构建字符级位置映射
+    // normChars[i] 对应原文位置 origPositions[i]
+    const buildMapping = (text) => {
+        const normChars = [];
+        const origPositions = [];
+        let prevWasSpace = true;
+
+        for (let i = 0; i < text.length; i++) {
+            const c = text[i];
+            let nc;
+            // 只保留字母数字，其他全部变空格 - 与 normalize 保持一致
+            if (/[\w]/.test(c)) {
+                nc = c.toLowerCase();
+            } else {
+                nc = ' ';
+            }
+
+            if (nc === ' ') {
+                if (!prevWasSpace) {
+                    normChars.push(' ');
+                    origPositions.push(i);
+                    prevWasSpace = true;
+                }
+            } else {
+                normChars.push(nc);
+                origPositions.push(i);
+                prevWasSpace = false;
+            }
+        }
+
+        // 去除首尾空格
+        while (normChars.length > 0 && normChars[0] === ' ') {
+            normChars.shift();
+            origPositions.shift();
+        }
+        while (normChars.length > 0 && normChars[normChars.length - 1] === ' ') {
+            normChars.pop();
+            origPositions.pop();
+        }
+
+        return { norm: normChars.join(''), positions: origPositions };
+    };
+    
+    const paraMap = buildMapping(paraText);
+    const normPara = paraMap.norm;
+    const normSent = normalize(sentText);
+    
+    // 根据匹配类型确定要查找的文本
+    let searchText = normSent;
+    let highlightStart = true; // true=从开头高亮, false=高亮到结尾
+    
+    if (matchType === 'endsWith') {
+        // 段落结尾与句子开头重叠，需要高亮段落结尾部分
+        // 找到最长的重叠
+        const sentWords = normSent.split(' ');
+        for (let len = Math.min(20, sentWords.length); len >= 3; len--) {
+            const prefix = sentWords.slice(0, len).join(' ');
+            if (normPara.endsWith(prefix)) {
+                searchText = prefix;
+                highlightStart = false; // 高亮到段落结尾
+                break;
+            }
+        }
+    } else if (matchType === 'startsWith') {
+        // 段落开头与句子结尾重叠，需要高亮段落开头部分
+        const sentWords = normSent.split(' ');
+        for (let len = Math.min(20, sentWords.length); len >= 3; len--) {
+            const suffix = sentWords.slice(-len).join(' ');
+            if (normPara.startsWith(suffix)) {
+                searchText = suffix;
+                highlightStart = true; // 从段落开头高亮
+                break;
+            }
+        }
+    }
+    
+    // 在标准化段落中查找
+    let normIdx = -1;
+    
+    if (matchType === 'endsWith') {
+        // 从结尾查找
+        normIdx = normPara.lastIndexOf(searchText);
+    } else {
+        // 从开头查找
+        normIdx = normPara.indexOf(searchText);
+    }
+    
+    // 如果找不到完整匹配，尝试部分匹配（针对 contains 和 overlap 类型）
+    if (normIdx === -1 && (matchType === 'contains' || matchType === 'overlap' || matchType === 'best')) {
+        const sentWords = normSent.split(' ');
+        // 从长到短尝试
+        for (let len = sentWords.length; len >= Math.min(5, sentWords.length); len--) {
+            const partial = sentWords.slice(0, len).join(' ');
+            normIdx = normPara.indexOf(partial);
+            if (normIdx >= 0) {
+                searchText = partial;
+                break;
+            }
+        }
+    }
+    
+    if (normIdx === -1) {
+        // 实在找不到，不高亮
+        return escapeHtml(paraText) + '<div style="color:#f59e0b;font-size:0.8em;margin-top:5px;">⚠️ 无法精确定位</div>';
+    }
+    
+    // 映射回原文位置
+    const startOrig = paraMap.positions[normIdx] || 0;
+    const endNormIdx = normIdx + searchText.length;
+    let endOrig;
+    
+    if (matchType === 'endsWith') {
+        // 高亮到段落结尾
+        endOrig = paraText.length;
+    } else if (matchType === 'startsWith') {
+        // 从段落开头高亮
+        endOrig = endNormIdx < paraMap.positions.length ? 
+            paraMap.positions[endNormIdx] : paraText.length;
+    } else {
+        // 精确高亮搜索文本对应的部分
+        endOrig = endNormIdx < paraMap.positions.length ? 
+            paraMap.positions[endNormIdx] : paraText.length;
+    }
+    
+    // 确保边界合理
+    const safeStart = Math.max(0, Math.min(startOrig, paraText.length));
+    const safeEnd = Math.max(safeStart, Math.min(endOrig, paraText.length));
+    
+    return escapeHtml(paraText.substring(0, safeStart)) + 
+           '<span class="highlight-text">' + escapeHtml(paraText.substring(safeStart, safeEnd)) + '</span>' + 
+           escapeHtml(paraText.substring(safeEnd));
+}
+
+// 计算文本匹配分数
+function matchScore(paraText, sentText) {
+    // 标准化函数 - 只保留字母数字，其他全变空格
+    const normalize = s => {
+        let result = '';
+        let prevSpace = true;
+        for (const c of s) {
+            let nc;
+            // 只保留字母数字，其他全部变空格
+            if (/[\w]/.test(c)) {
+                nc = c.toLowerCase();
+            } else {
+                nc = ' ';
+            }
+
+            if (nc === ' ') {
+                if (!prevSpace) { result += ' '; prevSpace = true; }
+            } else {
+                result += nc;
+                prevSpace = false;
+            }
+        }
+        return result.trim();
+    };
+    
+    const normPara = normalize(paraText);
+    const normSent = normalize(sentText);
+    
+    // 完整包含
+    if (normPara.includes(normSent)) return 1.0;
+    
+    // 计算词重叠
+    const paraWords = new Set(normPara.split(' ').filter(w => w.length > 3));
+    const sentWords = normSent.split(' ').filter(w => w.length > 3);
+    
+    if (sentWords.length === 0) return 0;
+    
+    let matchCount = 0;
+    for (const word of sentWords) {
+        if (paraWords.has(word)) matchCount++;
+    }
+    
+    return matchCount / sentWords.length;
+}
+
+// ========== 编辑 ==========
+function startEdit(p, s) { document.getElementById(`edit-${p}-${s}`).classList.add('active'); document.getElementById(`edit-input-${p}-${s}`).focus(); }
+function cancelEdit(p, s) { document.getElementById(`edit-${p}-${s}`).classList.remove('active'); document.getElementById(`edit-input-${p}-${s}`).value = paragraphs[p].sentences[s].text; }
+function saveEdit(p, s) {
+    const text = document.getElementById(`edit-input-${p}-${s}`).value.trim();
+    if (!text) { showToast('内容不能为空', true); return; }
+    if (text.includes('|||')) { const parts = text.split('|||').map(x => x.trim()).filter(x => x); if (parts.length >= 2) { doSplitWithParts(p, s, parts); return; } }
+    paragraphs[p].sentences[s].text = text; paragraphs[p].sentences[s].warning = null;
+    document.getElementById(`edit-${p}-${s}`).classList.remove('active');
+    recalculateWarnings().then(() => {
+        highlightOriginalForSentence(`${p}-${s}`);
+        saveProgress();
+    }); 
+    showToast('已保存');
+}
+
+// ========== 拆分 ==========
+function startSplit(p, s) {
+    splitParts = smartSplit(paragraphs[p].sentences[s].text);
+    if (splitParts.length < 2) splitParts = [paragraphs[p].sentences[s].text, ''];
+    renderSplitRows(p, s);
+    document.getElementById(`split-${p}-${s}`).classList.add('active');
+}
+function smartSplit(text) { const parts = [], pattern = /([.!?]['"'"]?\s+)(?=['"'"A-Z])/g; let lastIdx = 0, m; while ((m = pattern.exec(text)) !== null) { parts.push(text.substring(lastIdx, m.index + m[1].length).trim()); lastIdx = m.index + m[1].length; } if (lastIdx < text.length) { const r = text.substring(lastIdx).trim(); if (r) parts.push(r); } return parts.length > 0 ? parts : [text]; }
+function renderSplitRows(p, s) { document.getElementById(`split-rows-${p}-${s}`).innerHTML = splitParts.map((x, i) => `<div class="split-row"><span class="split-num">${i+1}.</span><input type="text" class="split-input" value="${escapeHtml(x)}" oninput="splitParts[${i}]=this.value" onclick="event.stopPropagation()">${splitParts.length > 2 ? `<button class="split-remove" onclick="removeSplitRow(${p},${s},${i});event.stopPropagation();">×</button>` : ''}</div>`).join(''); }
+function addSplitRow(p, s) { splitParts.push(''); renderSplitRows(p, s); }
+function removeSplitRow(p, s, i) { if (splitParts.length > 2) { splitParts.splice(i, 1); renderSplitRows(p, s); } }
+function cancelSplit(p, s) { document.getElementById(`split-${p}-${s}`).classList.remove('active'); splitParts = []; }
+function confirmSplit(p, s) { const parts = splitParts.map(x => x.trim()).filter(x => x); if (parts.length < 2) { showToast('至少2句', true); return; } doSplitWithParts(p, s, parts); }
+function doSplitWithParts(p, s, parts) { 
+    paragraphs[p].sentences.splice(s, 1, ...parts.map(t => ({ text: t, index: 0, warning: null }))); 
+    reindexSentences(p); 
+    splitParts = []; 
+    
+    // 设置第一个拆分后的句子为当前活动句子
+    const newKey = `${p}-${s}`;
+    activeSentenceKey = newKey;
+    lastSelectedKey = newKey;
+    
+    recalculateWarnings().then(() => {
+        const el = document.getElementById(`sent-${newKey}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        highlightOriginalForSentence(newKey);
+        saveProgress();
+    }); 
+    showToast(`拆分为 ${parts.length} 句`); 
+}
+
+// ========== 合并/删除 ==========
+function mergeWithPrev(p, s) { 
+    if (s <= 0) return; 
+    paragraphs[p].sentences[s-1].text += ' ' + paragraphs[p].sentences[s].text; 
+    paragraphs[p].sentences[s-1].warning = null; 
+    paragraphs[p].sentences.splice(s, 1); 
+    
+    // 设置合并后的句子为当前活动句子
+    const mergedKey = `${p}-${s-1}`;
+    activeSentenceKey = mergedKey;
+    lastSelectedKey = mergedKey;
+    
+    reindexSentences(p); 
+    recalculateWarnings().then(() => {
+        const el = document.getElementById(`sent-${mergedKey}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        highlightOriginalForSentence(mergedKey);
+        saveProgress();
+    });
+    showToast('已合并'); 
+}
+function deleteSentence(p, s) { 
+    if (!confirm('确定删除?')) return; 
+    paragraphs[p].sentences.splice(s, 1); 
+    if (!paragraphs[p].sentences.length) { paragraphs.splice(p, 1); reindexParagraphs(); } 
+    else reindexSentences(p); 
+    recalculateWarnings().then(() => saveProgress()); 
+    showToast('已删除'); 
+}
+function ignoreWarning(p, s) { 
+    const sentText = paragraphs[p].sentences[s].text;
+    ignoredWarnings.add(sentText);  // 记录已忽略的句子文本
+    paragraphs[p].sentences[s].warning = null; 
+    paragraphs[p].sentences[s].warning_ignored = true;  // 标记为已忽略
+    renderSentences(); 
+    updateStats(); 
+    buildWarningIndices(); 
+    saveProgress();
+}
+
+// ========== 批量选择 ==========
+function toggleSelection(key, event) { event.stopPropagation(); if (event.shiftKey && lastSelectedKey) { const allKeys = []; paragraphs.forEach((p, pi) => p.sentences.forEach((s, si) => allKeys.push(`${pi}-${si}`))); const a = allKeys.indexOf(lastSelectedKey), b = allKeys.indexOf(key); if (a >= 0 && b >= 0) { const [from, to] = a < b ? [a, b] : [b, a]; for (let i = from; i <= to; i++) selectedSentences.add(allKeys[i]); } } else { if (selectedSentences.has(key)) selectedSentences.delete(key); else selectedSentences.add(key); lastSelectedKey = key; } updateBatchBar(); renderSentences(); }
+function toggleSelectAll() { const allKeys = []; paragraphs.forEach((p, pi) => p.sentences.forEach((s, si) => allKeys.push(`${pi}-${si}`))); if (selectedSentences.size === allKeys.length) selectedSentences.clear(); else allKeys.forEach(k => selectedSentences.add(k)); updateBatchBar(); renderSentences(); }
+function clearSelection() { selectedSentences.clear(); lastSelectedKey = null; updateBatchBar(); renderSentences(); }
+function updateBatchBar() { const c = selectedSentences.size; document.getElementById('selectedCount').textContent = c; document.getElementById('batchBar').classList.toggle('active', c > 0); document.getElementById('btnBatchMerge').disabled = c < 2; document.getElementById('btnBatchMergeLines').disabled = c < 2; document.getElementById('btnMergeDialogue').disabled = c < 2; document.getElementById('btnMergeSong').disabled = c < 2; document.getElementById('btnMergeLetter').disabled = c < 2; document.getElementById('btnMergePoem').disabled = c < 2; document.getElementById('btnMergeList').disabled = c < 2; }
+function batchMerge(separator = ' ') {
+    if (selectedSentences.size < 2) return;
+    const pos = Array.from(selectedSentences).map(k => { const [p, s] = k.split('-').map(Number); return { p, s, key: k }; });
+
+    // 按段落和句子顺序排序
+    pos.sort((a, b) => a.p !== b.p ? a.p - b.p : a.s - b.s);
+
+    // 智能合并：跨段落时使用双倍分隔符（保持与原文匹配）
+    // 原文中段落之间是 \n\n，规范化后是两个空格
+    // 段落内句子之间是一个空格
+    let merged = paragraphs[pos[0].p].sentences[pos[0].s].text;
+    for (let i = 1; i < pos.length; i++) {
+        const prevPara = pos[i - 1].p;
+        const currPara = pos[i].p;
+        // 跨段落时使用双倍分隔符
+        const actualSep = (currPara !== prevPara) ? (separator + separator) : separator;
+        merged += actualSep + paragraphs[pos[i].p].sentences[pos[i].s].text;
+    } 
+    
+    // 目标位置：第一个选中的句子
+    const targetP = pos[0].p;
+    const targetS = pos[0].s;
+    
+    // 标记要删除的句子（除了第一个）
+    const toDelete = pos.slice(1);
+    
+    // 按段落分组要删除的句子
+    const deleteByPara = {};
+    toDelete.forEach(({p, s}) => {
+        if (!deleteByPara[p]) deleteByPara[p] = [];
+        deleteByPara[p].push(s);
+    });
+    
+    // 更新目标句子
+    paragraphs[targetP].sentences[targetS].text = merged; 
+    paragraphs[targetP].sentences[targetS].warning = null; 
+    
+    // 从后往前删除句子（按段落倒序，每个段落内句子索引也倒序）
+    const paraIndices = Object.keys(deleteByPara).map(Number).sort((a, b) => b - a);
+    paraIndices.forEach(pIdx => {
+        const sentIndices = deleteByPara[pIdx].sort((a, b) => b - a);
+        sentIndices.forEach(sIdx => {
+            paragraphs[pIdx].sentences.splice(sIdx, 1);
+        });
+    });
+    
+    // 删除空段落（从后往前）
+    for (let p = paragraphs.length - 1; p >= 0; p--) {
+        if (paragraphs[p].sentences.length === 0) {
+            paragraphs.splice(p, 1);
+        }
+    }
+    
+    // 重新索引所有段落
+    reindexParagraphs();
+    
+    selectedSentences.clear(); 
+    
+    // 找到合并后句子的新key（段落可能因删除空段落而改变）
+    // 目标句子在第targetP段第targetS句，需要计算新的段落索引
+    let newP = targetP;
+    for (let p = 0; p < targetP; p++) {
+        // 检查这个段落是否被删除了（原来有句子但现在没了）
+        const wasDeleted = deleteByPara[p] && deleteByPara[p].length === paragraphs[p]?.sentences?.length;
+        // 更简单的方法：计算targetP之前有多少个段落被完全清空
+    }
+    // 简化：直接用目标段落和句子索引，因为目标句子不会被删除
+    // 但段落索引可能变化，需要重新查找
+    let mergedKey = `${targetP}-${targetS}`;
+    
+    // 查找包含合并文本的句子
+    for (let pi = 0; pi < paragraphs.length; pi++) {
+        for (let si = 0; si < paragraphs[pi].sentences.length; si++) {
+            if (paragraphs[pi].sentences[si].text === merged) {
+                mergedKey = `${pi}-${si}`;
+                break;
+            }
+        }
+    }
+    
+    activeSentenceKey = mergedKey;
+    lastSelectedKey = mergedKey;
+    
+    recalculateWarnings().then(() => {
+        const el = document.getElementById(`sent-${mergedKey}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        highlightOriginalForSentence(mergedKey);
+        saveProgress();
+    });
+    
+    showToast(`已合并 ${pos.length} 句${separator === '\n' ? '（逐行）' : ''}`);
+}
+
+// 合并为特殊内容类型（歌词、信件、诗歌）
+function batchMergeAsType(separator, contentType) {
+    if (selectedSentences.size < 2) return;
+    const pos = Array.from(selectedSentences).map(k => { const [p, s] = k.split('-').map(Number); return { p, s, key: k }; });
+
+    // 按段落和句子顺序排序
+    pos.sort((a, b) => a.p !== b.p ? a.p - b.p : a.s - b.s);
+
+    // 收集所有文本
+    const texts = pos.map(({p, s}) => paragraphs[p].sentences[s].text);
+    const merged = texts.join(separator);
+
+    // 目标位置：第一个选中的句子
+    const targetP = pos[0].p;
+    const targetS = pos[0].s;
+
+    // 标记要删除的句子（除了第一个）
+    const toDelete = pos.slice(1);
+
+    // 按段落分组要删除的句子
+    const deleteByPara = {};
+    toDelete.forEach(({p, s}) => {
+        if (!deleteByPara[p]) deleteByPara[p] = [];
+        deleteByPara[p].push(s);
+    });
+
+    // 更新目标句子，设置 content_type
+    paragraphs[targetP].sentences[targetS].text = merged;
+    paragraphs[targetP].sentences[targetS].warning = null;
+    paragraphs[targetP].sentences[targetS].content_type = contentType;  // 设置内容类型
+
+    // 从后往前删除句子
+    const paraIndices = Object.keys(deleteByPara).map(Number).sort((a, b) => b - a);
+    paraIndices.forEach(pIdx => {
+        const sentIndices = deleteByPara[pIdx].sort((a, b) => b - a);
+        sentIndices.forEach(sIdx => {
+            paragraphs[pIdx].sentences.splice(sIdx, 1);
+        });
+    });
+
+    // 删除空段落
+    for (let p = paragraphs.length - 1; p >= 0; p--) {
+        if (paragraphs[p].sentences.length === 0) {
+            paragraphs.splice(p, 1);
+        }
+    }
+
+    // 重新索引
+    reindexParagraphs();
+
+    selectedSentences.clear();
+
+    // 查找包含合并文本的句子
+    let mergedKey = `${targetP}-${targetS}`;
+    for (let pi = 0; pi < paragraphs.length; pi++) {
+        for (let si = 0; si < paragraphs[pi].sentences.length; si++) {
+            if (paragraphs[pi].sentences[si].text === merged) {
+                mergedKey = `${pi}-${si}`;
+                break;
+            }
+        }
+    }
+
+    activeSentenceKey = mergedKey;
+    lastSelectedKey = mergedKey;
+
+    const typeLabels = { song: '🎵歌词', letter: '✉️信件', poem: '📜诗歌', list: '📋列表' };
+
+    recalculateWarnings().then(() => {
+        const el = document.getElementById(`sent-${mergedKey}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        highlightOriginalForSentence(mergedKey);
+        saveProgress();
+    });
+
+    showToast(`已合并 ${pos.length} 句为${typeLabels[contentType] || contentType}`);
+}
+
+// ========== 警告导航 ==========
+function buildWarningIndices() { warningIndices = []; paragraphs.forEach((p, pi) => p.sentences.forEach((s, si) => { if (s.warning) warningIndices.push(`${pi}-${si}`); })); currentWarningIdx = warningIndices.length > 0 ? 0 : -1; updateWarningNav(); }
+function updateWarningNav() { const nav = document.getElementById('warningNav'); if (!warningIndices.length) { nav.style.display = 'none'; return; } nav.style.display = 'flex'; document.getElementById('warningIndex').textContent = `${currentWarningIdx + 1}/${warningIndices.length}`; }
+function prevWarning() { if (!warningIndices.length) return; currentWarningIdx = (currentWarningIdx - 1 + warningIndices.length) % warningIndices.length; scrollToWarning(); }
+function nextWarning() { if (!warningIndices.length) return; currentWarningIdx = (currentWarningIdx + 1) % warningIndices.length; scrollToWarning(); }
+function scrollToWarning() { updateWarningNav(); const key = warningIndices[currentWarningIdx]; selectSentence(key, { target: {} }); const el = document.getElementById(`sent-${key}`); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.style.animation = 'highlight 1s ease'; } }
+
+// ========== 辅助 ==========
+function reindexSentences(p) { paragraphs[p].sentences.forEach((s, i) => { s.index = i + 1; }); renderSentences(); updateStats(); }
+function reindexParagraphs() { paragraphs.forEach((p, i) => { p.paragraph_num = i + 1; p.sentences.forEach((s, j) => { s.index = j + 1; }); }); renderSentences(); updateStats(); }
+async function recalculateWarnings() { 
+    const allSents = []; 
+    paragraphs.forEach(p => p.sentences.forEach(s => allSents.push({ text: s.text }))); 
+    try { 
+        const resp = await fetch(`${API_BASE}/admin/segment/recalculate-warnings`, { 
+            method: 'POST', 
+            headers: { 'Content-Type': 'application/json' }, 
+            body: JSON.stringify({ sentences: allSents }) 
+        }); 
+        if (resp.ok) { 
+            const data = await resp.json(); 
+            let idx = 0; 
+            paragraphs.forEach(p => p.sentences.forEach(s => { 
+                if (idx < data.sentences.length) { 
+                    const ns = data.sentences[idx]; 
+                    // 如果句子已被标记为忽略，或者在忽略列表中，则不显示警告
+                    if (s.warning_ignored || ignoredWarnings.has(s.text)) {
+                        s.warning = null;
+                        s.warning_ignored = true;
+                    } else {
+                        s.warning = ns.warning; 
+                    }
+                    s.warning_type = ns.warning_type; 
+                    s.quote_balance_display = ns.quote_balance_display; 
+                    s.quote_group = ns.quote_group; 
+                } 
+                idx++; 
+            })); 
+        } 
+    } catch (e) { 
+        console.error('Recalculate warnings failed:', e); 
+    } 
+    renderSentences(); 
+    updateStats(); 
+    buildWarningIndices(); 
+}
+function updateStats(data) { let total = 0, warnings = 0; paragraphs.forEach(p => p.sentences.forEach(s => { total++; if (s.warning) warnings++; })); document.getElementById('statTotal').textContent = total; document.getElementById('statWarnings').textContent = warnings; }
+function updateButtons() { document.getElementById('btnSegment').disabled = !currentOriginalText; document.getElementById('btnOutput').disabled = !paragraphs.length; document.getElementById('btnSubmitAnalysis').disabled = !paragraphs.length; }
+
+// ========== 输出 ==========
+function showOutput() { const lines = []; paragraphs.forEach(p => { lines.push(`### P${String(p.paragraph_num).padStart(2,'0')}`); lines.push(''); p.sentences.forEach(s => { const textWithQuotes = s.text.split('\n').map(line => `> ${line}`).join('\n'); lines.push(textWithQuotes); lines.push(''); }); lines.push('---'); lines.push(''); }); document.getElementById('outputText').value = lines.join('\n'); document.getElementById('outputModal').classList.add('active'); }
+function closeOutputModal() { document.getElementById('outputModal').classList.remove('active'); }
+function copyOutput() { document.getElementById('outputText').select(); document.execCommand('copy'); showToast('已复制'); }
+
+// ========== 提交分析任务 ==========
+let analysisResults = []; // 存储分析结果
+let analyzeStartTime = null;
+
+async function submitForAnalysis() {
+    if (!paragraphs.length) { showToast('没有分句数据', true); return; }
+    if (!currentBookId || !currentChapterNum) { showToast('请先选择章节', true); return; }
+
+    // 检查是否有警告
+    let warningCount = 0;
+    paragraphs.forEach(p => p.sentences.forEach(s => { if (s.warning) warningCount++; }));
+    if (warningCount > 0) {
+        if (!confirm(`还有 ${warningCount} 个警告未处理，确定要继续吗？`)) return;
+    }
+
+    // 计算总句子数
+    const totalSentences = paragraphs.reduce((sum, p) => sum + p.sentences.length, 0);
+
+    if (!confirm(`确定要创建分析任务吗？\n\n共 ${totalSentences} 个句子\n任务会在后台执行，可以关闭页面。`)) {
+        return;
+    }
+
+    try {
+        // 创建任务
+        const resp = await fetch(`${API_BASE}/admin/analysis/task/create`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                book_id: currentBookId,
+                chapter_num: currentChapterNum,
+                prompt_id: currentPromptId,
+                segment_data: { paragraphs }
+            })
+        });
+
+        if (!resp.ok) {
+            const err = await resp.json();
+            throw new Error(err.detail || '创建任务失败');
+        }
+
+        const task = await resp.json();
+        currentTaskId = task.id;
+
+        showToast(`任务已创建 (ID: ${task.id})，后台处理中...`);
+
+        // 显示任务模态框并开始轮询
+        showAnalyzeModal();
+        analyzeStartTime = Date.now();
+        startTaskPolling(task.id);
+
+    } catch (e) {
+        showToast('创建任务失败: ' + e.message, true);
+    }
+}
+
+function startTaskPolling(taskId) {
+    // 清除之前的轮询
+    if (taskPollInterval) clearInterval(taskPollInterval);
+
+    taskPollInterval = setInterval(async () => {
+        try {
+            const resp = await fetch(`${API_BASE}/admin/analysis/task/${taskId}`);
+            if (!resp.ok) return;
+
+            const task = await resp.json();
+            updateAnalyzeProgress(task.processed_sentences, task.total_sentences,
+                `正在分析... ${task.processed_sentences}/${task.total_sentences}`);
+
+            // 显示日志
+            if (task.logs && task.logs.length > 0) {
+                const lastLog = task.logs[task.logs.length - 1];
+                addAnalyzeLog(lastLog.message, lastLog.type === 'error' ? 'error' : lastLog.type === 'success' ? 'success' : 'info');
+            }
+
+            // 任务完成或失败
+            if (task.status === 'completed' || task.status === 'failed' || task.status === 'cancelled') {
+                clearInterval(taskPollInterval);
+                taskPollInterval = null;
+
+                if (task.status === 'completed') {
+                    completeAnalysis(
+                        task.result_summary?.success_count || 0,
+                        task.result_summary?.error_count || 0,
+                        task.total_sentences
+                    );
+                } else {
+                    document.getElementById('analyzeTitleText').textContent =
+                        task.status === 'cancelled' ? '❌ 任务已取消' : '❌ 任务失败';
+                    document.getElementById('analyzeSpinner').style.display = 'none';
+                    document.getElementById('analyzeActions').style.display = 'flex';
+                }
+            }
+        } catch (e) {
+            console.error('轮询任务状态失败:', e);
+        }
+    }, 2000); // 每2秒轮询
+}
+
+async function cancelCurrentTask() {
+    if (!currentTaskId) return;
+    if (!confirm('确定要取消任务吗？已分析的结果会保留。')) return;
+
+    try {
+        await fetch(`${API_BASE}/admin/analysis/task/${currentTaskId}/cancel`, { method: 'POST' });
+        showToast('任务已取消');
+    } catch (e) {
+        showToast('取消失败: ' + e.message, true);
+    }
+}
+
+async function viewTaskResults() {
+    if (!currentTaskId) return;
+
+    try {
+        const resp = await fetch(`${API_BASE}/admin/analysis/task/${currentTaskId}/results`);
+        if (!resp.ok) throw new Error('获取结果失败');
+
+        const results = await resp.json();
+        analysisResults = results.map(r => ({
+            paragraph_num: r.paragraph_num,
+            sentence_num: r.sentence_num,
+            original_text: r.original_text,
+            translation: r.translation,
+            grammar_analysis: r.grammar_data,
+            vocabulary: r.vocabulary_data,
+            raw_response: r.raw_response,
+            content_type: r.content_type || 'normal',
+            success: r.status === 'completed'
+        }));
+
+        showToast(`已加载 ${results.length} 条结果`);
+    } catch (e) {
+        showToast('加载结果失败: ' + e.message, true);
+    }
+}
+
+// ============= 旧的实时分析代码（已废弃）=============
+async function submitForAnalysisLegacy() {
+    // 保留旧代码以便参考
+    const totalSentences = paragraphs.reduce((sum, p) => sum + p.sentences.length, 0);
+    showAnalyzeModal();
+    analyzeStartTime = Date.now();
+    analysisResults = [];
+
+    let processed = 0;
+    let successCount = 0;
+    let errorCount = 0;
+
+    for (const p of paragraphs) {
+        for (const s of p.sentences) {
+            processed++;
+            updateAnalyzeProgress(processed, totalSentences, `正在分析 P${String(p.paragraph_num).padStart(2,'0')} 第${s.index}句...`);
+
+            try {
+                const resp = await fetch(`${API_BASE}/admin/analysis/deepseek/analyze-sentence`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        book_id: currentBookId,
+                        chapter_num: currentChapterNum,
+                        sentence_text: s.text,
+                        paragraph_num: p.paragraph_num,
+                        sentence_num: s.index,
+                        prompt_id: currentPromptId
+                    })
+                });
+
+                if (!resp.ok) {
+                    const err = await resp.json();
+                    throw new Error(err.detail || JSON.stringify(err) || '分析失败');
+                }
+
+                const data = await resp.json();
+
+                analysisResults.push({
+                    paragraph_num: p.paragraph_num,
+                    sentence_num: s.index,
+                    original_text: s.text,
+                    translation: data.translation,
+                    grammar_analysis: data.grammar_analysis,
+                    vocabulary: data.vocabulary,
+                    raw_response: data.raw_response,
+                    success: true
+                });
+
+                successCount++;
+                addAnalyzeLog(`✓ P${String(p.paragraph_num).padStart(2,'0')}-${s.index}: ${s.text.substring(0, 40)}...`, 'success');
+
+            } catch (e) {
+                errorCount++;
+                const errMsg = typeof e.message === 'string' ? e.message : JSON.stringify(e.message);
+                analysisResults.push({
+                    paragraph_num: p.paragraph_num,
+                    sentence_num: s.index,
+                    original_text: s.text,
+                    error: errMsg,
+                    success: false
+                });
+                addAnalyzeLog(`✗ P${String(p.paragraph_num).padStart(2,'0')}-${s.index}: ${errMsg}`, 'error');
+            }
+        }
+    }
+
+    // 完成
+    completeAnalysis(successCount, errorCount, totalSentences);
+}
+
+function showAnalyzeModal() {
+    document.getElementById('analyzeModal').classList.add('active');
+    document.getElementById('analyzeProgress').style.width = '0%';
+    document.getElementById('analyzeStatus').textContent = '准备开始...';
+    document.getElementById('analyzeTime').textContent = '';
+    document.getElementById('analyzeLog').innerHTML = '';
+    document.getElementById('analyzeActions').style.display = 'none';
+    document.getElementById('analyzeNote').style.display = 'block';
+    document.getElementById('analyzeSpinner').style.display = 'block';
+}
+
+function closeAnalyzeModal() {
+    document.getElementById('analyzeModal').classList.remove('active');
+}
+
+function updateAnalyzeProgress(current, total, message) {
+    const percent = Math.round(current / total * 100);
+    document.getElementById('analyzeProgress').style.width = percent + '%';
+    document.getElementById('analyzeStatus').textContent = message;
+
+    // 更新耗时
+    if (analyzeStartTime) {
+        const elapsed = Math.round((Date.now() - analyzeStartTime) / 1000);
+        const minutes = Math.floor(elapsed / 60);
+        const seconds = elapsed % 60;
+        document.getElementById('analyzeTime').textContent = `${minutes}:${String(seconds).padStart(2,'0')}`;
+    }
+}
+
+function addAnalyzeLog(message, type) {
+    const log = document.getElementById('analyzeLog');
+    const entry = document.createElement('div');
+    entry.style.cssText = `padding:4px 8px;margin:2px 0;border-radius:4px;font-size:0.85em;background:${type === 'success' ? 'rgba(76,175,80,0.1)' : type === 'error' ? 'rgba(244,67,54,0.1)' : 'rgba(255,255,255,0.05)'};color:${type === 'success' ? '#4caf50' : type === 'error' ? '#f44336' : 'inherit'}`;
+    entry.textContent = message;
+    log.appendChild(entry);
+    log.scrollTop = log.scrollHeight;
+}
+
+function completeAnalysis(success, errors, total) {
+    document.getElementById('analyzeSpinner').style.display = 'none';
+    document.getElementById('analyzeTitleText').textContent = '✅ 分析完成';
+    document.getElementById('analyzeStatus').textContent = `成功: ${success}, 失败: ${errors}, 共: ${total}`;
+    document.getElementById('analyzeNote').style.display = 'none';
+    document.getElementById('analyzeActions').style.display = 'flex';
+}
+
+function downloadAnalysisResult() {
+    // 生成 Markdown 格式的分析结果
+    let md = `# Chapter ${currentChapterNum} 分析结果\n\n`;
+
+    for (const r of analysisResults) {
+        if (!r.success) continue;
+
+        md += `### P${String(r.paragraph_num).padStart(2,'0')} (L${String(r.sentence_num).padStart(3,'0')})\n\n`;
+        md += `> ${r.original_text}\n\n`;
+        md += `**翻译**\n${r.translation}\n\n`;
+
+        if (r.grammar_analysis && r.grammar_analysis.length) {
+            md += `**语法**\n`;
+            for (const g of r.grammar_analysis) {
+                md += `- **[${g.type}]**: ${g.target}\n`;
+                if (g.details) g.details.forEach(d => md += `  - ${d}\n`);
+                if (g.expansion && g.expansion.length) {
+                    md += `  - 拓展例句:\n`;
+                    g.expansion.forEach(e => md += `    - [${e.level}] ${e.en} - ${e.cn}\n`);
+                }
+            }
+            md += '\n';
+        }
+
+        if (r.vocabulary && r.vocabulary.length) {
+            md += `**词汇**\n`;
+            for (const v of r.vocabulary) {
+                md += `- \`${v.word}\` ${v.pronunciation} (${v.pos}) [${v.level}] ${v.definition}\n`;
+            }
+            md += '\n';
+        }
+
+        md += `---\n\n`;
+    }
+
+    // 下载文件
+    const blob = new Blob([md], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `chapter_${currentChapterNum}_analysis.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    showToast('已下载分析结果');
+}
+
+async function importAnalysisResult() {
+    if (!analysisResults.length) {
+        showToast('没有分析结果', true);
+        return;
+    }
+
+    if (!confirm(`确定要导入 ${analysisResults.filter(r => r.success).length} 个句子到数据库吗？`)) {
+        return;
+    }
+
+    // TODO: 实现导入到数据库的功能
+    showToast('导入功能开发中...', true);
+}
+
+async function importToSentences() {
+    if (!analysisResults.length) {
+        showToast('请先加载分析结果', true);
+        return;
+    }
+
+    const successResults = analysisResults.filter(r => r.success);
+    if (!successResults.length) {
+        showToast('没有成功的分析结果可导入', true);
+        return;
+    }
+
+    if (!currentBookId || !currentChapterNum) {
+        showToast('请先选择书籍和章节', true);
+        return;
+    }
+
+    // 统计总句子数
+    let totalSentences = 0;
+    successResults.forEach(r => {
+        if (r.raw_response) {
+            try {
+                const raw = JSON.parse(r.raw_response);
+                if (raw.sentences && Array.isArray(raw.sentences)) {
+                    totalSentences += raw.sentences.length;
+                } else {
+                    totalSentences += 1;
+                }
+            } catch (e) {
+                totalSentences += 1;
+            }
+        } else {
+            totalSentences += 1;
+        }
+    });
+
+    if (!confirm(`确定要将 ${successResults.length} 个段落（共 ${totalSentences} 个句子）导入到句子库吗？\n\n这将更新 Chapter ${currentChapterNum} 的句子数据（翻译、语法、词汇）。`)) {
+        return;
+    }
+
+    try {
+        // 准备导入数据 - 每段落一条记录（不拆分句子）
+        const sentences = [];
+        let orderIndex = 0;
+
+        for (const r of successResults) {
+            const paragraphNum = r.paragraph_num;
+            orderIndex++;
+
+            // 如果有 raw_response，解析为段落级数据
+            if (r.raw_response) {
+                // 检测是 JSON 还是 Markdown 格式
+                const isMarkdown = r.raw_response.trim().startsWith('[Original]') ||
+                                   r.raw_response.includes('[Sentence Analysis]') ||
+                                   r.raw_response.includes('[Translation]');
+
+                if (isMarkdown) {
+                    // Markdown v3 格式 - 调用后端解析，但保持段落为单位
+                    try {
+                        const parseResp = await fetch(`${API_BASE}/import/parse-markdown-v3`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                content: r.raw_response,
+                                paragraph_num: paragraphNum
+                            })
+                        });
+                        if (parseResp.ok) {
+                            const parsed = await parseResp.json();
+                            // 段落为单位存储，逐句分析放在 grammar_analysis.sentences 中
+                            sentences.push({
+                                paragraph_num: paragraphNum,
+                                sentence_num: 1,
+                                order_index: orderIndex,
+                                original_text: parsed.original || r.original_text,
+                                translation: parsed.translation || '',
+                                grammar_analysis: {
+                                    phonetics: parsed.phonetics || '',
+                                    sentences: (parsed.sentences || []).map(s => ({
+                                        text: s.original_text || s.text || '',
+                                        grammar: s.grammar_analysis || s.grammar || []
+                                    }))
+                                },
+                                // 词汇在段落级，从第一个句子或直接从 parsed 获取
+                                vocabulary: parsed.sentences?.[0]?.vocabulary || parsed.vocabulary || [],
+                                content_type: r.content_type || 'normal'  // 保留内容类型
+                            });
+                        } else {
+                            console.warn('Markdown parse failed for P' + paragraphNum);
+                            sentences.push({
+                                paragraph_num: paragraphNum,
+                                sentence_num: 1,
+                                order_index: orderIndex,
+                                original_text: r.original_text,
+                                translation: '',
+                                grammar_analysis: {},
+                                vocabulary: [],
+                                content_type: r.content_type || 'normal'
+                            });
+                        }
+                    } catch (e) {
+                        console.warn('Markdown parse error:', e);
+                        sentences.push({
+                            paragraph_num: paragraphNum,
+                            sentence_num: 1,
+                            order_index: orderIndex,
+                            original_text: r.original_text,
+                            translation: '',
+                            grammar_analysis: {},
+                            vocabulary: [],
+                            content_type: r.content_type || 'normal'
+                        });
+                    }
+                } else {
+                    // JSON 格式 - 同样保持段落为单位
+                    try {
+                        const raw = JSON.parse(r.raw_response);
+                        sentences.push({
+                            paragraph_num: paragraphNum,
+                            sentence_num: 1,
+                            order_index: orderIndex,
+                            original_text: raw.original || r.original_text,
+                            translation: raw.translation || '',
+                            grammar_analysis: {
+                                sentences: (raw.sentences || []).map(s => ({
+                                    text: s.text,
+                                    grammar: s.grammar || []
+                                }))
+                            },
+                            vocabulary: raw.vocabulary || [],
+                            content_type: r.content_type || 'normal'
+                        });
+                    } catch (e) {
+                        console.warn('JSON parse failed:', e);
+                        sentences.push({
+                            paragraph_num: paragraphNum,
+                            sentence_num: 1,
+                            order_index: orderIndex,
+                            original_text: r.original_text,
+                            translation: r.translation || '',
+                            grammar_analysis: r.grammar_analysis || {},
+                            vocabulary: r.vocabulary || [],
+                            content_type: r.content_type || 'normal'
+                        });
+                    }
+                }
+            } else {
+                // 没有 raw_response
+                sentences.push({
+                    paragraph_num: paragraphNum,
+                    sentence_num: 1,
+                    order_index: orderIndex,
+                    original_text: r.original_text,
+                    translation: r.translation || '',
+                    grammar_analysis: r.grammar_analysis || {},
+                    vocabulary: r.vocabulary || [],
+                    content_type: r.content_type || 'normal'
+                });
+            }
+        }
+
+        const resp = await fetch(`${API_BASE}/import/from-analysis`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                book_id: currentBookId,
+                chapter_num: currentChapterNum,
+                sentences: sentences
+            })
+        });
+
+        if (!resp.ok) {
+            const err = await resp.json();
+            throw new Error(err.detail || '导入失败');
+        }
+
+        const result = await resp.json();
+        let msg = `成功导入 ${result.imported} 个段落`;
+        if (result.deleted_sentences > 0) {
+            msg += `（已清理 ${result.deleted_sentences} 条旧数据）`;
+        }
+        showToast(msg);
+        closeAnalyzeModal();
+    } catch (e) {
+        console.error('Import failed:', e);
+        showToast('导入失败: ' + e.message, true);
+    }
+}
+
+function escapeHtml(s) { return s ? s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') : ''; }
+function showToast(msg, isError) { const t = document.getElementById('toast'); t.textContent = msg; t.className = 'toast show' + (isError ? ' error' : ' success'); setTimeout(() => t.classList.remove('show'), 2500); }
+
+// 获取内容类型徽章
+function getContentTypeBadge(contentType) {
+    const badges = {
+        'song': '<span class="content-type-badge song">🎵 歌词</span>',
+        'letter': '<span class="content-type-badge letter">✉️ 信件</span>',
+        'poem': '<span class="content-type-badge poem">📜 诗歌</span>',
+        'list': '<span class="content-type-badge list">📋 列表</span>'
+    };
+    return badges[contentType] || '';
+}
+
+document.addEventListener('keydown', e => { 
+    // Ctrl+Enter 保存编辑
+    if (e.ctrlKey && e.key === 'Enter') { 
+        const ae = document.querySelector('.edit-area.active'); 
+        if (ae) { const [p, s] = ae.id.replace('edit-', '').split('-').map(Number); saveEdit(p, s); } 
+    } 
+    // Escape 取消编辑
+    if (e.key === 'Escape') { 
+        document.querySelectorAll('.edit-area.active').forEach(el => { const [p, s] = el.id.replace('edit-', '').split('-').map(Number); cancelEdit(p, s); }); 
+        document.querySelectorAll('.split-area.active').forEach(el => { const [p, s] = el.id.replace('split-', '').split('-').map(Number); cancelSplit(p, s); }); 
+    }
+    // 上下导航 (↑↓ 或 J/K)
+    if (!e.ctrlKey && !e.altKey && !e.metaKey) {
+        const isEditing = document.querySelector('.edit-area.active') || document.querySelector('.split-area.active');
+        if (isEditing) return;
+
+        // 导航阻塞检查：匹配失败时只警告（不阻止导航，因为 segment 页面没有手动确认 UI）
+        // 用户可以继续导航，但会收到提示
+        if (navBlocked && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'j' || e.key === 'k' || e.key === 'J' || e.key === 'K')) {
+            showToast('⚠️ 当前句子未完全匹配原文', false);
+            navBlocked = false;  // 警告后解除阻塞
+        }
+
+        if (e.key === 'ArrowUp' || e.key === 'k' || e.key === 'K') {
+            e.preventDefault();
+            navigateSentence(-1);
+        } else if (e.key === 'ArrowDown' || e.key === 'j' || e.key === 'J') {
+            e.preventDefault();
+            navigateSentence(1);
+        }
+    }
+});
+
+// 句子导航函数
+function navigateSentence(direction) {
+    if (!paragraphs.length) return;
+    
+    // 获取所有句子的key列表
+    const allKeys = [];
+    paragraphs.forEach((p, pi) => p.sentences.forEach((s, si) => allKeys.push(`${pi}-${si}`)));
+    
+    if (!allKeys.length) return;
+    
+    let currentIdx = -1;
+    if (activeSentenceKey) {
+        currentIdx = allKeys.indexOf(activeSentenceKey);
+    }
+    
+    // 计算新索引
+    let newIdx;
+    if (currentIdx === -1) {
+        // 没有选中的，选第一个或最后一个
+        newIdx = direction > 0 ? 0 : allKeys.length - 1;
+    } else {
+        newIdx = currentIdx + direction;
+        // 边界检查
+        if (newIdx < 0) newIdx = 0;
+        if (newIdx >= allKeys.length) newIdx = allKeys.length - 1;
+    }
+    
+    const newKey = allKeys[newIdx];
+    selectSentence(newKey, { target: {} });
+    
+    // 滚动到可见区域
+    const el = document.getElementById(`sent-${newKey}`);
+    if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+}
+
+// ========== 进度保存/加载 ==========
+function getProgressKey() {
+    if (!currentBookId || !currentChapterNum) return null;
+    return `hp_segment_progress_${currentBookId}_${currentChapterNum}`;
+}
+
+// 实际保存函数
+function _doSaveProgress() {
+    const key = getProgressKey();
+    if (!key || !paragraphs.length) return;
+
+    const progress = {
+        paragraphs: paragraphs,
+        activeSentenceKey: activeSentenceKey,
+        ignoredWarnings: Array.from(ignoredWarnings),
+        lastHighlightedParaIdx: lastHighlightedParaIdx,
+        timestamp: Date.now()
+    };
+
+    try {
+        localStorage.setItem(key, JSON.stringify(progress));
+        document.getElementById('btnSave').style.display = 'inline-block';
+        document.getElementById('btnClearProgress').style.display = 'inline-block';
+        showSaveStatus();
+    } catch (e) {
+        console.error('Save progress failed:', e);
+    }
+}
+
+// 防抖：500ms 内多次调用只执行一次
+let saveProgressTimer = null;
+function saveProgress() {
+    if (saveProgressTimer) clearTimeout(saveProgressTimer);
+    saveProgressTimer = setTimeout(_doSaveProgress, 500);
+}
+
+function showSaveStatus() {
+    const el = document.getElementById('saveStatus');
+    el.style.display = 'inline';
+    el.textContent = '✓ 已保存 ' + new Date().toLocaleTimeString();
+    setTimeout(() => { el.style.opacity = '0.5'; }, 2000);
+}
+
+function manualSave() {
+    saveProgress();
+    showToast('进度已保存');
+}
+
+function loadProgress() {
+    const key = getProgressKey();
+    if (!key) return false;
+    
+    try {
+        const saved = localStorage.getItem(key);
+        if (!saved) return false;
+        
+        const progress = JSON.parse(saved);
+        if (!progress.paragraphs || !progress.paragraphs.length) return false;
+        
+        // 检查是否过期（7天）
+        const age = Date.now() - progress.timestamp;
+        if (age > 7 * 24 * 60 * 60 * 1000) {
+            localStorage.removeItem(key);
+            return false;
+        }
+        
+        paragraphs = progress.paragraphs;
+        activeSentenceKey = progress.activeSentenceKey;
+        lastSelectedKey = progress.activeSentenceKey;
+        
+        // 恢复已忽略的警告列表
+        ignoredWarnings = new Set(progress.ignoredWarnings || []);
+
+        // 恢复上下文跟踪位置
+        lastHighlightedParaIdx = progress.lastHighlightedParaIdx ?? -1;
+
+        renderSentences();
+        updateStats();
+        buildWarningIndices();
+        updateButtons();
+        
+        // 显示保存和清除按钮
+        document.getElementById('btnSave').style.display = 'inline-block';
+        document.getElementById('btnClearProgress').style.display = 'inline-block';
+        document.getElementById('saveStatus').style.display = 'inline';
+        document.getElementById('saveStatus').textContent = '✓ 已恢复';
+        
+        // 定位到上次的位置
+        if (activeSentenceKey) {
+            setTimeout(() => {
+                const el = document.getElementById(`sent-${activeSentenceKey}`);
+                if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    highlightOriginalForSentence(activeSentenceKey);
+                }
+            }, 100);
+        }
+        
+        const savedTime = new Date(progress.timestamp).toLocaleString();
+        showToast(`已恢复上次进度 (${savedTime})`);
+        return true;
+    } catch (e) {
+        console.error('Load progress failed:', e);
+        return false;
+    }
+}
+
+function clearProgress() {
+    const key = getProgressKey();
+    if (key) {
+        localStorage.removeItem(key);
+        ignoredWarnings.clear();  // 清除忽略列表
+        document.getElementById('btnSave').style.display = 'none';
+        document.getElementById('btnClearProgress').style.display = 'none';
+        document.getElementById('saveStatus').style.display = 'none';
+        showToast('进度已清除');
+    }
+}
+
+// 定期自动保存（每30秒）
+setInterval(() => {
+    if (paragraphs.length > 0) {
+        saveProgress();
+    }
+}, 30000);
+
+loadBooks();
+loadPrompts();
+
+// ========== Prompt 模板管理 ==========
+let editingPromptId = null; // 当前编辑的 prompt ID
+
+async function loadPrompts() {
+    try {
+        const resp = await fetch(`${API_BASE}/prompts/?active_only=false`);
+        if (!resp.ok) throw new Error('Failed to load prompts');
+
+        promptTemplates = await resp.json();
+        renderPromptSelect();
+        renderPromptList();
+
+        // 如果没有模板，初始化默认模板
+        if (promptTemplates.filter(p => p.is_active).length === 0) {
+            await initDefaultPrompt();
+        }
+    } catch (e) {
+        console.error('Load prompts failed:', e);
+        document.getElementById('promptSelect').innerHTML = '<option value="">无可用模板</option>';
+    }
+}
+
+async function initDefaultPrompt() {
+    try {
+        const resp = await fetch(`${API_BASE}/prompts/init-default`, { method: 'POST' });
+        if (resp.ok) {
+            await loadPrompts(); // 重新加载
+        }
+    } catch (e) {
+        console.error('Init default prompt failed:', e);
+    }
+}
+
+function renderPromptSelect() {
+    const select = document.getElementById('promptSelect');
+    const activePrompts = promptTemplates.filter(p => p.is_active);
+
+    if (!activePrompts.length) {
+        select.innerHTML = '<option value="">无可用模板</option>';
+        return;
+    }
+
+    select.innerHTML = activePrompts.map(p =>
+        `<option value="${p.id}" ${p.is_default ? 'selected' : ''}>${p.name}${p.is_default ? ' ⭐' : ''}</option>`
+    ).join('');
+
+    // 设置当前选择
+    const defaultPrompt = activePrompts.find(p => p.is_default);
+    currentPromptId = defaultPrompt ? defaultPrompt.id : activePrompts[0].id;
+    select.value = currentPromptId;
+
+    // 监听变化
+    select.onchange = () => {
+        currentPromptId = parseInt(select.value) || null;
+        const prompt = promptTemplates.find(p => p.id === currentPromptId);
+        if (prompt) {
+            showToast(`已选择: ${prompt.name}`);
+        }
+    };
+}
+
+// ========== Prompt 模态框管理 ==========
+function openPromptModal() {
+    document.getElementById('promptModal').classList.add('active');
+    renderPromptList();
+    // 清空编辑区
+    document.getElementById('promptEditArea').innerHTML = `
+        <div style="color:var(--text-secondary);text-align:center;padding:40px;">
+            选择左侧模板进行编辑，或点击「新建模板」
+        </div>
+    `;
+    editingPromptId = null;
+}
+
+function closePromptModal() {
+    document.getElementById('promptModal').classList.remove('active');
+    loadPrompts(); // 刷新选择器
+}
+
+function renderPromptList() {
+    const container = document.getElementById('promptList');
+    const activePrompts = promptTemplates.filter(p => p.is_active);
+
+    if (!activePrompts.length) {
+        container.innerHTML = '<div style="color:var(--text-secondary);font-size:0.85em;text-align:center;">暂无模板</div>';
+        return;
+    }
+
+    container.innerHTML = activePrompts.map(p => `
+        <div class="prompt-item ${editingPromptId === p.id ? 'active' : ''}" onclick="editPrompt(${p.id})">
+            <div style="font-weight:500;">${escapeHtml(p.name)}</div>
+            <div style="font-size:0.75em;color:var(--text-secondary);">
+                ${p.is_default ? '⭐ 默认' : ''}
+            </div>
+        </div>
+    `).join('');
+}
+
+function createNewPrompt() {
+    editingPromptId = null;
+    renderPromptEditForm({
+        name: '',
+        description: '',
+        prompt_text: `你是一位专业的英语教师，正在为中国学生分析句子。
+
+请分析以下句子：
+"{sentence_text}"
+
+请完成以下任务并严格按照 JSON 格式返回：
+{
+    "translation": "中文翻译",
+    "grammar_analysis": [...],
+    "vocabulary": [...]
+}`,
+        is_default: false
+    }, true);
+}
+
+function editPrompt(promptId) {
+    const prompt = promptTemplates.find(p => p.id === promptId);
+    if (!prompt) return;
+
+    editingPromptId = promptId;
+    renderPromptList();
+    renderPromptEditForm(prompt, false);
+}
+
+function renderPromptEditForm(prompt, isNew) {
+    const container = document.getElementById('promptEditArea');
+    container.innerHTML = `
+        <div style="margin-bottom:15px;">
+            <label style="display:block;margin-bottom:5px;font-size:0.85em;color:var(--text-secondary);">模板名称</label>
+            <input type="text" id="editPromptName" value="${escapeHtml(prompt.name || '')}"
+                style="width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:6px;background:var(--bg-secondary);color:var(--text-primary);"
+                placeholder="如：标准分析模板">
+        </div>
+        <div style="margin-bottom:15px;">
+            <label style="display:block;margin-bottom:5px;font-size:0.85em;color:var(--text-secondary);">描述</label>
+            <input type="text" id="editPromptDesc" value="${escapeHtml(prompt.description || '')}"
+                style="width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:6px;background:var(--bg-secondary);color:var(--text-primary);"
+                placeholder="简要描述模板用途">
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;min-height:0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+                <label style="font-size:0.85em;color:var(--text-secondary);">
+                    Prompt 内容 <span style="color:var(--warning);">（使用 {sentence_text} 作为句子占位符）</span>
+                </label>
+                <label class="btn btn-secondary btn-sm" style="cursor:pointer;padding:4px 10px;font-size:0.8em;">
+                    📄 上传文件
+                    <input type="file" accept=".txt,.md" onchange="handlePromptFileUpload(event)" style="display:none;">
+                </label>
+            </div>
+            <textarea id="editPromptText"
+                style="flex:1;width:100%;padding:12px;border:1px solid var(--border);border-radius:6px;background:var(--bg-secondary);color:var(--text-primary);font-family:monospace;font-size:0.85em;resize:none;"
+                placeholder="输入 Prompt 内容...">${escapeHtml(prompt.prompt_text || '')}</textarea>
+        </div>
+        <div style="margin-top:15px;display:flex;gap:10px;align-items:center;">
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+                <input type="checkbox" id="editPromptDefault" ${prompt.is_default ? 'checked' : ''}>
+                <span style="font-size:0.85em;">设为默认</span>
+            </label>
+            <div style="flex:1;"></div>
+            ${!isNew ? `<button class="btn btn-danger btn-sm" onclick="deletePrompt(${prompt.id})">删除</button>` : ''}
+            <button class="btn btn-secondary btn-sm" onclick="closePromptModal()">取消</button>
+            <button class="btn btn-primary btn-sm" onclick="savePrompt(${isNew ? 'null' : prompt.id})">${isNew ? '创建' : '保存'}</button>
+        </div>
+    `;
+}
+
+async function savePrompt(promptId) {
+    const name = document.getElementById('editPromptName').value.trim();
+    const description = document.getElementById('editPromptDesc').value.trim();
+    const promptText = document.getElementById('editPromptText').value;
+    const isDefault = document.getElementById('editPromptDefault').checked;
+
+    if (!name) {
+        showToast('请输入模板名称', true);
+        return;
+    }
+    if (!promptText || !promptText.includes('{sentence_text}')) {
+        showToast('Prompt 内容必须包含 {sentence_text} 占位符', true);
+        return;
+    }
+
+    const data = {
+        name,
+        description,
+        prompt_text: promptText,
+        is_default: isDefault
+    };
+
+    try {
+        let resp;
+        if (promptId) {
+            // 更新
+            resp = await fetch(`${API_BASE}/prompts/${promptId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+        } else {
+            // 创建
+            resp = await fetch(`${API_BASE}/prompts/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+        }
+
+        if (!resp.ok) {
+            const err = await resp.json();
+            throw new Error(err.detail || '保存失败');
+        }
+
+        showToast(promptId ? '模板已更新' : '模板已创建');
+        await loadPrompts();
+        renderPromptList();
+
+        // 如果是新建，选中新创建的
+        if (!promptId) {
+            const result = await resp.json();
+            editPrompt(result.id);
+        }
+    } catch (e) {
+        showToast('保存失败: ' + e.message, true);
+    }
+}
+
+async function deletePrompt(promptId) {
+    if (!confirm('确定要删除这个模板吗？')) return;
+
+    try {
+        const resp = await fetch(`${API_BASE}/prompts/${promptId}`, {
+            method: 'DELETE'
+        });
+
+        if (!resp.ok) {
+            const err = await resp.json();
+            throw new Error(err.detail || '删除失败');
+        }
+
+        showToast('模板已删除');
+        await loadPrompts();
+        renderPromptList();
+
+        // 清空编辑区
+        document.getElementById('promptEditArea').innerHTML = `
+            <div style="color:var(--text-secondary);text-align:center;padding:40px;">
+                选择左侧模板进行编辑，或点击「新建模板」
+            </div>
+        `;
+        editingPromptId = null;
+    } catch (e) {
+        showToast('删除失败: ' + e.message, true);
+    }
+}
+
+// 处理 Prompt 文件上传
+function handlePromptFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const content = e.target.result;
+        const textarea = document.getElementById('editPromptText');
+        if (textarea) {
+            textarea.value = content;
+            showToast(`已加载文件: ${file.name}`);
+        }
+    };
+    reader.onerror = function() {
+        showToast('文件读取失败', true);
+    };
+    reader.readAsText(file);
+
+    // 重置 input 以便再次选择同一文件
+    event.target.value = '';
+}
+
+// ========== 历史任务管理 ==========
+async function openTaskHistoryModal() {
+    document.getElementById('taskHistoryModal').classList.add('active');
+    await loadTaskHistory();
+}
+
+function closeTaskHistoryModal() {
+    document.getElementById('taskHistoryModal').classList.remove('active');
+}
+
+async function loadTaskHistory() {
+    const tbody = document.getElementById('taskHistoryBody');
+    tbody.innerHTML = '<tr><td colspan="6" style="padding:40px;text-align:center;color:var(--text-secondary);">加载中...</td></tr>';
+
+    try {
+        // 获取当前书籍的所有任务
+        let url = `${API_BASE}/admin/analysis/tasks`;
+        if (currentBookId) {
+            url += `?book_id=${currentBookId}`;
+        }
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error('加载失败');
+
+        const tasks = await resp.json();
+
+        if (!tasks.length) {
+            tbody.innerHTML = '<tr><td colspan="6" style="padding:40px;text-align:center;color:var(--text-secondary);">暂无历史任务</td></tr>';
+            return;
+        }
+
+        // 渲染任务列表
+        tbody.innerHTML = tasks.map(task => {
+            const statusMap = {
+                'pending': '⏳ 等待中',
+                'running': '🔄 进行中',
+                'completed': '✅ 已完成',
+                'failed': '❌ 失败',
+                'cancelled': '⏹ 已取消'
+            };
+            const statusColor = {
+                'pending': '#f59e0b',
+                'running': '#3b82f6',
+                'completed': '#22c55e',
+                'failed': '#ef4444',
+                'cancelled': '#6b7280'
+            };
+
+            const createdAt = new Date(task.created_at).toLocaleString();
+            const progress = `${task.processed_sentences}/${task.total_sentences}`;
+
+            return `
+                <tr style="display:table;width:100%;table-layout:fixed;">
+                    <td style="padding:10px 12px;border-bottom:1px solid var(--border);width:60px;">#${task.id}</td>
+                    <td style="padding:10px 12px;border-bottom:1px solid var(--border);width:120px;">Ch${task.chapter_num}</td>
+                    <td style="padding:10px 12px;border-bottom:1px solid var(--border);width:100px;color:${statusColor[task.status]};">${statusMap[task.status] || task.status}</td>
+                    <td style="padding:10px 12px;border-bottom:1px solid var(--border);width:100px;">${progress}</td>
+                    <td style="padding:10px 12px;border-bottom:1px solid var(--border);width:180px;">${createdAt}</td>
+                    <td style="padding:10px 12px;border-bottom:1px solid var(--border);text-align:center;width:120px;">
+                        <button class="btn btn-info btn-sm" onclick="loadTaskResultsFromHistory(${task.id})" style="padding:4px 10px;font-size:0.8em;">
+                            📋 查看结果
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    } catch (e) {
+        console.error('Load task history failed:', e);
+        tbody.innerHTML = '<tr><td colspan="6" style="padding:40px;text-align:center;color:#ef4444;">加载失败: ' + e.message + '</td></tr>';
+    }
+}
+
+async function loadTaskResultsFromHistory(taskId) {
+    closeTaskHistoryModal();
+    showAnalyzeModal();
+
+    document.getElementById('analyzeTitleText').textContent = `📋 加载任务 #${taskId} 结果`;
+    document.getElementById('analyzeStatus').textContent = '正在加载...';
+    document.getElementById('analyzeSpinner').style.display = 'block';
+    document.getElementById('analyzeNote').style.display = 'none';
+    document.getElementById('analyzeActions').style.display = 'none';
+    document.getElementById('analyzeLog').innerHTML = '';
+
+    try {
+        const resp = await fetch(`${API_BASE}/admin/analysis/task/${taskId}/results`);
+        if (!resp.ok) throw new Error('加载失败');
+
+        const results = await resp.json();
+
+        // 转换为 analysisResults 格式
+        analysisResults = results.map(r => ({
+            paragraph_num: r.paragraph_num,
+            sentence_num: r.sentence_num,
+            original_text: r.original_text,
+            raw_response: r.raw_response,
+            translation: r.translation,
+            grammar_analysis: r.grammar_data,
+            vocabulary: r.vocabulary_data,
+            content_type: r.content_type || 'normal',
+            success: r.status === 'completed',
+            error: r.error_message
+        }));
+
+        const successCount = results.filter(r => r.status === 'completed').length;
+        const errorCount = results.filter(r => r.status === 'failed').length;
+
+        // 显示日志
+        for (const r of results) {
+            const status = r.status === 'completed' ? 'success' : r.status === 'failed' ? 'error' : 'info';
+            const msg = r.status === 'completed'
+                ? `✓ P${String(r.paragraph_num).padStart(2,'0')}-${r.sentence_num}`
+                : `✗ P${String(r.paragraph_num).padStart(2,'0')}-${r.sentence_num}: ${r.error_message || '未知错误'}`;
+            addAnalyzeLog(msg, status);
+        }
+
+        completeAnalysis(successCount, errorCount, results.length);
+        showToast(`已加载 ${results.length} 条结果`);
+    } catch (e) {
+        console.error('Load task results failed:', e);
+        document.getElementById('analyzeSpinner').style.display = 'none';
+        document.getElementById('analyzeTitleText').textContent = '❌ 加载失败';
+        document.getElementById('analyzeStatus').textContent = e.message;
+        document.getElementById('analyzeActions').style.display = 'flex';
+        showToast('加载失败: ' + e.message, true);
+    }
+}
+</script>
+</body>
+</html>
