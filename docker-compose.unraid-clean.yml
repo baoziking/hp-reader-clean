@@ -104,7 +104,7 @@ services:
 
     environment:
       - TZ=Asia/Shanghai
-      - DATABASE_URL=postgresql://hpreader:hpreader123@192.168.99.37:5432/hpreader
+      - DATABASE_URL=postgresql://hpreader:hpreader123@192.168.99.37:5432/hpreader_clean
       - PYTHONUNBUFFERED=1
 
 # ============================================================
